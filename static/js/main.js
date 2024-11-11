@@ -102,19 +102,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     const generatedCanvas = document.createElement('canvas');
                     generatedCanvas.id = canvasId;
                     generatedCanvas.className = 'generated-canvas';
-
-                    // Add the canvas to DOM first
+                    
+                    // Set initial dimensions
+                    generatedCanvas.width = 1200;
+                    generatedCanvas.height = 1200;
+                    
+                    // Add the canvas to DOM
                     div.appendChild(generatedCanvas);
-
-                    // Then initialize ArtCanvas with the proper ID
+                    gallery.appendChild(div);
+                    
+                    // Now that the canvas is in the DOM, we can safely initialize ArtCanvas
                     const artCanvas = new ArtCanvas(canvasId);
-
+                    
                     // Update the canvas with the image data
                     const image = new Image();
                     image.onload = () => {
-                        generatedCanvas.width = image.width;
-                        generatedCanvas.height = image.height;
-                        generatedCanvas.getContext('2d').drawImage(image, 0, 0);
+                        const ctx = generatedCanvas.getContext('2d');
+                        ctx.drawImage(image, 0, 0);
                     };
                     image.src = img.image;
                     
@@ -123,9 +127,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     downloadBtn.textContent = 'Download';
                     downloadBtn.href = img.image;
                     downloadBtn.download = `desert-art-${img.id}.png`;
-                    
                     div.appendChild(downloadBtn);
-                    gallery.appendChild(div);
                 });
             } else {
                 alert('Error generating images. Please try again.');
