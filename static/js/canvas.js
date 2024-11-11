@@ -23,11 +23,11 @@ class ArtCanvas {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // Set desert colors based on colorTone
+        // Set desert colors based on colorTone with added green variations
         const colors = {
-            desert: ['#DEB887', '#CD5C5C', '#F5DEB3'],
-            sunset: ['#FF7F50', '#FF6347', '#FFE4B5'],
-            night: ['#4A4A4A', '#696969', '#A9A9A9']
+            desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
+            sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B'],
+            night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225']
         };
         
         const selectedColors = colors[colorTone] || colors.desert;
@@ -91,51 +91,83 @@ class ArtCanvas {
         }
     }
 
+    drawSpikes(x, y, length, angle, color) {
+        const spikeLength = length * (0.5 + Math.random() * 0.5);
+        const spikeAngle = angle + (Math.random() - 0.5) * Math.PI / 4;
+        
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, y);
+        this.ctx.lineTo(
+            x + Math.cos(spikeAngle) * spikeLength,
+            y + Math.sin(spikeAngle) * spikeLength
+        );
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = 1;
+        this.ctx.stroke();
+    }
+
     drawCactus(x, y, type, colors, intensity, chaos) {
-        const height = 40 + (Math.random() * 40 * intensity);
+        const height = 100 + (Math.random() * 100 * intensity);
+        const trunkWidth = 10;  // Increased trunk thickness
         
         if (type === 'saguaro') {
-            // Main trunk
+            // Main trunk with green color
+            const cactusGreen = colors[colors.length - 1];  // Use the last color (green)
             this.ctx.beginPath();
-            this.ctx.rect(x - 5, y - height, 10, height);
-            this.ctx.fillStyle = colors[1];
+            this.ctx.rect(x - trunkWidth, y - height, trunkWidth * 2, height);
+            this.ctx.fillStyle = cactusGreen;
             this.ctx.fill();
 
-            // Arms
-            if (Math.random() > 0.5) {
-                const armHeight = height * 0.6;
-                const armY = y - height * 0.7;
-                
-                // Left arm
-                this.ctx.beginPath();
-                this.ctx.rect(x - 15, armY, 10, armHeight);
-                this.ctx.fill();
+            // 2-3 arms on each side
+            const armCount = 2 + Math.floor(Math.random() * 2);  // 2-3 arms
+            for (let side = -1; side <= 1; side += 2) {  // Left and right sides
+                for (let i = 0; i < armCount; i++) {
+                    const armHeight = height * (0.4 + Math.random() * 0.3);
+                    const armY = y - height * (0.5 + Math.random() * 0.3);
+                    const armAngle = (Math.PI / 6) * (Math.random() * 0.5 + 0.75) * side;
+                    
+                    // Draw arm
+                    this.ctx.save();
+                    this.ctx.translate(x, armY);
+                    this.ctx.rotate(armAngle);
+                    this.ctx.beginPath();
+                    this.ctx.rect(-trunkWidth, 0, trunkWidth * 2, armHeight);
+                    this.ctx.fillStyle = cactusGreen;
+                    this.ctx.fill();
+                    
+                    // Add spikes to arm
+                    const spikeCount = 10 + Math.floor(chaos * 20);
+                    for (let j = 0; j < spikeCount; j++) {
+                        const spikeY = (armHeight * j) / spikeCount;
+                        this.drawSpikes(-trunkWidth, spikeY, 8, Math.PI + armAngle, colors[0]);
+                        this.drawSpikes(trunkWidth, spikeY, 8, armAngle, colors[0]);
+                    }
+                    
+                    this.ctx.restore();
+                }
+            }
 
-                // Right arm
-                this.ctx.beginPath();
-                this.ctx.rect(x + 5, armY + 10, 10, armHeight - 10);
-                this.ctx.fill();
+            // Add spikes to main trunk
+            const trunkSpikeCount = 20 + Math.floor(chaos * 30);
+            for (let i = 0; i < trunkSpikeCount; i++) {
+                const spikeY = y - height + (height * i) / trunkSpikeCount;
+                this.drawSpikes(x - trunkWidth, spikeY, 8, Math.PI, colors[0]);
+                this.drawSpikes(x + trunkWidth, spikeY, 8, 0, colors[0]);
             }
         } else { // barrel cactus
+            const barrelWidth = 20 + (Math.random() * 10);
             this.ctx.beginPath();
-            this.ctx.ellipse(x, y - height/2, 15, height/2, 0, 0, Math.PI * 2);
-            this.ctx.fillStyle = colors[1];
+            this.ctx.ellipse(x, y - height/2, barrelWidth, height/2, 0, 0, Math.PI * 2);
+            this.ctx.fillStyle = colors[colors.length - 1];  // Use green color
             this.ctx.fill();
-        }
 
-        // Add Steadman-style details
-        if (chaos > 0.3) {
-            const detailCount = 5 + Math.floor(chaos * 10);
-            for (let i = 0; i < detailCount; i++) {
-                const detailX = x + (Math.random() - 0.5) * 20;
-                const detailY = y - (Math.random() * height);
-                
-                this.ctx.beginPath();
-                this.ctx.moveTo(detailX, detailY);
-                this.ctx.lineTo(detailX + (Math.random() - 0.5) * 10, detailY + (Math.random() - 0.5) * 10);
-                this.ctx.strokeStyle = colors[0];
-                this.ctx.lineWidth = 1;
-                this.ctx.stroke();
+            // Add spikes to barrel cactus
+            const barrelSpikeCount = 15 + Math.floor(chaos * 20);
+            for (let i = 0; i < barrelSpikeCount; i++) {
+                const angle = (Math.PI * 2 * i) / barrelSpikeCount;
+                const spikeX = x + Math.cos(angle) * barrelWidth;
+                const spikeY = y - height/2 + Math.sin(angle) * height/2;
+                this.drawSpikes(spikeX, spikeY, 6, angle, colors[0]);
             }
         }
     }
@@ -186,12 +218,12 @@ class ArtCanvas {
         // Add buildings in middle distance
         this.drawBuildings(colors, intensity, chaos);
 
-        // Add cacti in foreground
-        const cactiCount = 5 + Math.floor(chaos * 10);
+        // Add cacti in foreground with increased count and saguaro probability
+        const cactiCount = 8 + Math.floor(chaos * 15);  // Increased base number
         for (let i = 0; i < cactiCount; i++) {
             const x = Math.random() * width;
             const y = height - 10;
-            const type = Math.random() > 0.5 ? 'saguaro' : 'barrel';
+            const type = Math.random() > 0.2 ? 'saguaro' : 'barrel';  // 80% chance for saguaro
             this.drawCactus(x, y, type, colors, intensity, chaos);
         }
     }
