@@ -15,6 +15,51 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize canvas preview
     const canvas = new ArtCanvas('previewCanvas');
     
+    // Load history on page load
+    const loadHistory = async () => {
+        try {
+            const response = await fetch('/history');
+            const artworks = await response.json();
+            
+            // Add history section if there are previous artworks
+            if (artworks.length > 0) {
+                const historySection = document.createElement('div');
+                historySection.className = 'history-section mt-5';
+                historySection.innerHTML = '<h3>Previously Generated Art</h3>';
+                
+                const historyGallery = document.createElement('div');
+                historyGallery.className = 'gallery mt-3';
+                
+                artworks.forEach(artwork => {
+                    const div = document.createElement('div');
+                    div.className = 'gallery-item';
+                    
+                    // Create image element for history item
+                    const img = document.createElement('img');
+                    img.src = artwork.image_path;
+                    img.alt = `Generated on ${new Date(artwork.created_at).toLocaleDateString()}`;
+                    img.className = 'img-fluid';
+                    
+                    // Add download button
+                    const downloadBtn = document.createElement('a');
+                    downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
+                    downloadBtn.textContent = 'Download';
+                    downloadBtn.href = artwork.image_path;
+                    downloadBtn.download = `desert-art-${artwork.id}.png`;
+                    
+                    div.appendChild(img);
+                    div.appendChild(downloadBtn);
+                    historyGallery.appendChild(div);
+                });
+                
+                historySection.appendChild(historyGallery);
+                document.querySelector('main').appendChild(historySection);
+            }
+        } catch (error) {
+            console.error('Error loading history:', error);
+        }
+    };
+    
     // Update preview on parameter change
     const updatePreview = () => {
         canvas.updatePreview({
@@ -119,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Initialize ArtCanvas with randomized parameters from backend
                     const artCanvas = new ArtCanvas(canvasId);
-                    artCanvas.updatePreview(img.parameters); // Use the randomized parameters
+                    artCanvas.updatePreview(img.parameters);
                     
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
@@ -128,6 +173,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     div.appendChild(downloadBtn);
                 });
+                
+                // Reload history after generating new images
+                loadHistory();
             } else {
                 alert('Error generating images. Please try again.');
             }
@@ -140,6 +188,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Initial preview update
+    // Initial preview update and history load
     updatePreview();
+    loadHistory();
 });

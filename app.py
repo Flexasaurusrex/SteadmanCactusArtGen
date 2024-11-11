@@ -7,6 +7,7 @@ from PIL import Image
 import io
 import base64
 import json
+from datetime import datetime
 
 class Base(DeclarativeBase):
     pass
@@ -24,6 +25,42 @@ db.init_app(app)
 @app.route('/')
 def index():
     return render_template('index.html')
+
+@app.route('/history')
+def get_history():
+    from models import ArtworkGeneration
+    artworks = ArtworkGeneration.query.order_by(ArtworkGeneration.created_at.desc()).limit(10).all()
+    return jsonify([{
+        'id': artwork.id,
+        'created_at': artwork.created_at.isoformat(),
+        'image_path': artwork.image_path,
+        'style_params': artwork.style_params
+    } for artwork in artworks])
+
+def save_image(image_data, params):
+    from models import ArtworkGeneration
+    
+    # Create directory if it doesn't exist
+    os.makedirs('static/generated', exist_ok=True)
+    
+    # Generate unique filename
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
+    filepath = f'static/generated/{filename}'
+    
+    # Save image
+    with open(filepath, 'wb') as f:
+        f.write(base64.b64decode(image_data.split(',')[1]))
+    
+    # Save to database
+    artwork = ArtworkGeneration(
+        image_path=filepath,
+        style_params=params
+    )
+    db.session.add(artwork)
+    db.session.commit()
+    
+    return filepath
 
 def randomize_parameters(base_params):
     """Create a randomized variation of the input parameters within acceptable ranges"""
@@ -78,7 +115,8 @@ def generate_art():
             'vegetationDensity': float(request.form.get('vegetationDensity', 1.0)),
             'mountainComplexity': float(request.form.get('mountainComplexity', 5)),
             'textureGrain': float(request.form.get('textureGrain', 1.0)),
-            'colorIntensity': float(request.form.get('colorIntensity', 1.0))
+            'colorIntensity': float(request.form.get('colorIntensity', 1.0)),
+            'hueAdjust': float(request.form.get('hueAdjust', 0))
         }
         
         # Get the canvas data from the request
@@ -86,28 +124,18 @@ def generate_art():
         if not canvas_data:
             return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
         
-        # Remove the data URL prefix to get the base64 data
-        base64_data = canvas_data.split(',')[1]
-        
         generated_images = []
         for _ in range(quantity):
             # Generate randomized parameters for each image
             variation_params = randomize_parameters(base_params)
             
-            # Convert base64 to image
-            img_data = base64.b64decode(base64_data)
-            img = Image.open(io.BytesIO(img_data))
-            
-            # Convert back to base64 for sending to frontend
-            img_io = io.BytesIO()
-            img.save(img_io, 'PNG')
-            img_io.seek(0)
-            img_data = base64.b64encode(img_io.getvalue()).decode()
+            # Save the image and get the filepath
+            filepath = save_image(canvas_data, variation_params)
             
             generated_images.append({
-                'image': f'data:image/png;base64,{img_data}',
+                'image': f'/{filepath}',
                 'id': random.randint(1000, 9999),
-                'parameters': variation_params  # Include the randomized parameters
+                'parameters': variation_params
             })
         
         return jsonify({
