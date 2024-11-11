@@ -39,12 +39,21 @@ body {
 
 .control-group {
     margin-bottom: 1.5rem;
+    position: relative;
 }
 
 .control-group label {
     display: block;
     margin-bottom: 0.5rem;
     font-weight: 500;
+    color: var(--dark-sand);
+}
+
+.control-group small {
+    display: block;
+    color: #666;
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
 }
 
 .slider {
@@ -53,6 +62,29 @@ body {
     background: var(--bleached-earth);
     outline: none;
     border-radius: 4px;
+    -webkit-appearance: none;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--terracotta);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.slider::-webkit-slider-thumb:hover {
+    background: #B22222;
+}
+
+.value-display {
+    position: absolute;
+    right: 0;
+    top: 0;
+    font-size: 0.9rem;
+    color: var(--terracotta);
 }
 
 .preview-canvas {
@@ -61,6 +93,14 @@ body {
     background-color: white;
     border-radius: 8px;
     margin-bottom: 2rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.preview-container label {
+    display: block;
+    margin-bottom: 1rem;
+    font-weight: 500;
+    color: var(--dark-sand);
 }
 
 .gallery {
@@ -75,6 +115,11 @@ body {
     padding: 1rem;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s;
+}
+
+.gallery-item:hover {
+    transform: translateY(-5px);
 }
 
 .gallery-item img {
@@ -91,11 +136,20 @@ body {
     border-radius: 4px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.3s;
+    transition: all 0.3s;
+    display: block;
+    margin: 2rem auto 0;
 }
 
 .btn-generate:hover {
     background-color: #B22222;
+    transform: translateY(-2px);
+}
+
+.btn-generate:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+    transform: none;
 }
 
 /* Responsive adjustments */
@@ -111,5 +165,9 @@ body {
     .gallery {
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
         gap: 1rem;
+    }
+    
+    .controls {
+        padding: 1rem;
     }
 }

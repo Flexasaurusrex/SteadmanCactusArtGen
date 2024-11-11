@@ -28,42 +28,49 @@
                             <label for="intensity">Overall Intensity</label>
                             <input type="range" id="intensity" class="slider" min="0" max="1" step="0.1" value="0.5">
                             <span class="value-display">50%</span>
+                            <small class="form-text">Controls the overall intensity of the artwork</small>
                         </div>
                         
                         <div class="control-group">
                             <label for="chaos">Chaos Level</label>
                             <input type="range" id="chaos" class="slider" min="0" max="1" step="0.1" value="0.5">
                             <span class="value-display">50%</span>
+                            <small class="form-text">Affects the randomness and distortion</small>
                         </div>
                         
                         <div class="control-group">
                             <label for="lineThickness">Line Thickness</label>
                             <input type="range" id="lineThickness" class="slider" min="0.5" max="3" step="0.5" value="1">
                             <span class="value-display">1x</span>
+                            <small class="form-text">Adjusts the thickness of all lines</small>
                         </div>
 
                         <div class="control-group">
                             <label for="vegetationDensity">Vegetation Density</label>
                             <input type="range" id="vegetationDensity" class="slider" min="0.2" max="2" step="0.2" value="1">
                             <span class="value-display">1x</span>
+                            <small class="form-text">Controls the amount of desert vegetation</small>
                         </div>
 
                         <div class="control-group">
                             <label for="mountainComplexity">Mountain Complexity</label>
                             <input type="range" id="mountainComplexity" class="slider" min="3" max="12" step="1" value="5">
                             <span class="value-display">5</span>
+                            <small class="form-text">Determines the detail level of mountains</small>
                         </div>
 
                         <div class="control-group">
                             <label for="textureGrain">Texture Granularity</label>
                             <input type="range" id="textureGrain" class="slider" min="0.2" max="2" step="0.2" value="1">
                             <span class="value-display">1x</span>
+                            <small class="form-text">Adjusts the texture detail level</small>
                         </div>
 
                         <div class="control-group">
                             <label for="colorIntensity">Color Intensity</label>
                             <input type="range" id="colorIntensity" class="slider" min="0.5" max="1.5" step="0.1" value="1">
                             <span class="value-display">1x</span>
+                            <small class="form-text">Controls the vibrancy of colors</small>
                         </div>
                         
                         <div class="control-group">
@@ -75,12 +82,13 @@
                                 <option value="morning">Desert Morning</option>
                                 <option value="storm">Desert Storm</option>
                             </select>
+                            <small class="form-text">Choose the overall color theme</small>
                         </div>
                     </div>
                     
                     <div class="col-md-6">
                         <div class="preview-container">
-                            <label>Preview</label>
+                            <label>Live Preview</label>
                             <canvas id="previewCanvas" class="preview-canvas"></canvas>
                         </div>
                     </div>
@@ -95,6 +103,7 @@
         </main>
     </div>
     
+    <script src="{{ url_for('static', filename='js/canvasUtils.js') }}"></script>
     <script src="{{ url_for('static', filename='js/canvas.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
