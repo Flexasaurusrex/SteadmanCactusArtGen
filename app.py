@@ -34,14 +34,21 @@ def generate_art():
             'color_tone': request.form.get('color_tone', 'desert')
         }
         
-        # Simulate AI art generation (replace with actual AI integration)
+        # Get the canvas data from the request
+        canvas_data = request.form.get('canvas_data', '')
+        if not canvas_data:
+            return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
+        
+        # Remove the data URL prefix to get the base64 data
+        base64_data = canvas_data.split(',')[1]
+        
         generated_images = []
         for _ in range(quantity):
-            # Create a mock image (replace with actual AI generation)
-            width, height = 1200, 1200
-            img = Image.new('RGB', (width, height), color='bisque')
+            # Convert base64 to image
+            img_data = base64.b64decode(base64_data)
+            img = Image.open(io.BytesIO(img_data))
             
-            # Convert to base64 for sending to frontend
+            # Convert back to base64 for sending to frontend
             img_io = io.BytesIO()
             img.save(img_io, 'PNG')
             img_io.seek(0)

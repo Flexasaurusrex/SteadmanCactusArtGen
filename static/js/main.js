@@ -33,6 +33,11 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('chaos', chaosSlider.value);
         formData.append('color_tone', colorToneSelect.value);
         
+        // Get the preview canvas data and append it to formData
+        const previewCanvas = document.getElementById('previewCanvas');
+        const canvasData = previewCanvas.toDataURL('image/png');
+        formData.append('canvas_data', canvasData);
+        
         try {
             const response = await fetch('/generate', {
                 method: 'POST',
