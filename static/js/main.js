@@ -229,31 +229,59 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    // Create a unique ID for the canvas
+                    // Create canvas wrapper to ensure proper sizing
+                    const canvasWrapper = document.createElement('div');
+                    canvasWrapper.style.width = '100%';
+                    canvasWrapper.style.height = 'auto';
+                    canvasWrapper.style.position = 'relative';
+                    
+                    // Create and setup canvas
                     const canvasId = `generated-canvas-${img.id}`;
                     const generatedCanvas = document.createElement('canvas');
                     generatedCanvas.id = canvasId;
                     generatedCanvas.className = 'generated-canvas';
-                    
-                    // Set the export canvas size to 1200x1200
                     generatedCanvas.width = 1200;
                     generatedCanvas.height = 1200;
                     
-                    // Add the canvas to DOM
-                    div.appendChild(generatedCanvas);
+                    // Add canvas to wrapper
+                    canvasWrapper.appendChild(generatedCanvas);
+                    div.appendChild(canvasWrapper);
+                    gallery.appendChild(div);
                     
-                    // Initialize ArtCanvas with randomized parameters from backend
-                    const artCanvas = new ArtCanvas(canvasId);
-                    // Force high resolution size for export
-                    artCanvas.setupCanvas({ width: 1200, height: 1200 });
-                    artCanvas.updatePreview(img.parameters);
+                    // Now that canvas is in DOM, initialize ArtCanvas with error handling
+                    try {
+                        const artCanvas = new ArtCanvas(canvasId);
+                        artCanvas.setupCanvas({ width: 1200, height: 1200 });
+                        
+                        // Create a fresh set of randomized parameters for each image
+                        const params = {
+                            ...img.parameters,
+                            intensity: parseFloat(img.parameters.intensity),
+                            chaos: parseFloat(img.parameters.chaos),
+                            lineThickness: parseFloat(img.parameters.lineThickness),
+                            vegetationDensity: parseFloat(img.parameters.vegetationDensity),
+                            mountainComplexity: parseInt(img.parameters.mountainComplexity),
+                            textureGrain: parseFloat(img.parameters.textureGrain),
+                            colorIntensity: parseFloat(img.parameters.colorIntensity),
+                            hueAdjust: parseFloat(img.parameters.hueAdjust)
+                        };
+                        
+                        artCanvas.updatePreview(params);
+                    } catch (error) {
+                        console.error('Error initializing canvas:', error);
+                        // Fallback to image display if canvas fails
+                        const img = document.createElement('img');
+                        img.src = img.image;
+                        img.className = 'generated-canvas';
+                        canvasWrapper.innerHTML = '';
+                        canvasWrapper.appendChild(img);
+                    }
                     
-                    const filepath = img.image;
-                    // Add checkbox for batch selection
+                    // Add controls (checkbox and download button)
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.className = 'image-select';
-                    checkbox.dataset.path = `/${filepath}`;  // Using the same path format as history
+                    checkbox.dataset.path = img.image;
                     checkbox.addEventListener('change', (e) => {
                         if (e.target.checked) {
                             selectedImages.add(e.target.dataset.path);
@@ -266,16 +294,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
-                    downloadBtn.href = generatedCanvas.toDataURL('image/png');
+                    downloadBtn.href = img.image;
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     
                     const controls = document.createElement('div');
                     controls.className = 'image-controls';
                     controls.appendChild(checkbox);
                     controls.appendChild(downloadBtn);
-                    
                     div.appendChild(controls);
-                    gallery.appendChild(div);
                 });
                 
                 // Add export controls if not already present
