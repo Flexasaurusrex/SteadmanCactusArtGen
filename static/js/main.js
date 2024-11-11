@@ -15,6 +15,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize canvas preview
     const canvas = new ArtCanvas('previewCanvas');
     
+    // State for tracking selected images
+    let selectedImages = new Set();
+    
     // Load history on page load
     const loadHistory = async () => {
         try {
@@ -40,6 +43,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     img.alt = `Generated on ${new Date(artwork.created_at).toLocaleDateString()}`;
                     img.className = 'img-fluid';
                     
+                    // Add checkbox for batch selection
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'image-select';
+                    checkbox.dataset.path = artwork.image_path;
+                    checkbox.addEventListener('change', (e) => {
+                        if (e.target.checked) {
+                            selectedImages.add(artwork.image_path);
+                        } else {
+                            selectedImages.delete(artwork.image_path);
+                        }
+                        updateExportOptions();
+                    });
+                    
                     // Add download button
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
@@ -47,16 +64,81 @@ document.addEventListener('DOMContentLoaded', function() {
                     downloadBtn.href = artwork.image_path;
                     downloadBtn.download = `desert-art-${artwork.id}.png`;
                     
+                    const controls = document.createElement('div');
+                    controls.className = 'image-controls';
+                    controls.appendChild(checkbox);
+                    controls.appendChild(downloadBtn);
+                    
                     div.appendChild(img);
-                    div.appendChild(downloadBtn);
+                    div.appendChild(controls);
                     historyGallery.appendChild(div);
                 });
                 
+                // Add export controls
+                const exportControls = document.createElement('div');
+                exportControls.className = 'export-controls mt-3';
+                exportControls.innerHTML = `
+                    <select id="exportFormat" class="form-select" style="width: auto; display: inline-block; margin-right: 10px;">
+                        <option value="png">PNG</option>
+                        <option value="jpg">JPG</option>
+                    </select>
+                    <button id="batchExportBtn" class="btn btn-primary" disabled>Export Selected</button>
+                `;
+                
                 historySection.appendChild(historyGallery);
+                historySection.appendChild(exportControls);
                 document.querySelector('main').appendChild(historySection);
+                
+                // Add batch export functionality
+                document.getElementById('batchExportBtn').addEventListener('click', async () => {
+                    const format = document.getElementById('exportFormat').value;
+                    const selectedPaths = Array.from(selectedImages);
+                    
+                    if (selectedPaths.length === 0) {
+                        alert('Please select images to export');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('/export-batch', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                image_paths: selectedPaths,
+                                format: format
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        if (data.status === 'success') {
+                            // Create temporary link to download zip
+                            const link = document.createElement('a');
+                            link.href = data.download_url;
+                            link.download = '';
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        } else {
+                            alert('Error exporting images: ' + data.message);
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('Error exporting images. Please try again.');
+                    }
+                });
             }
         } catch (error) {
             console.error('Error loading history:', error);
+        }
+    };
+    
+    // Function to update export button state
+    const updateExportOptions = () => {
+        const exportBtn = document.getElementById('batchExportBtn');
+        if (exportBtn) {
+            exportBtn.disabled = selectedImages.size === 0;
         }
     };
     
@@ -154,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     generatedCanvas.id = canvasId;
                     generatedCanvas.className = 'generated-canvas';
                     
-                    // Set initial dimensions
+                    // Set the export canvas size to 1200x1200
                     generatedCanvas.width = 1200;
                     generatedCanvas.height = 1200;
                     
@@ -164,6 +246,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Initialize ArtCanvas with randomized parameters from backend
                     const artCanvas = new ArtCanvas(canvasId);
+                    // Force high resolution size for export
+                    artCanvas.setupCanvas({ width: 1200, height: 1200 });
                     artCanvas.updatePreview(img.parameters);
                     
                     const downloadBtn = document.createElement('a');

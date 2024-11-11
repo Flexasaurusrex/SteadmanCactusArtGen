@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, send_file
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 import random
@@ -8,6 +8,8 @@ import io
 import base64
 import json
 from datetime import datetime
+import zipfile
+from werkzeug.utils import secure_filename
 
 class Base(DeclarativeBase):
     pass
@@ -37,6 +39,64 @@ def get_history():
         'style_params': artwork.style_params
     } for artwork in artworks])
 
+@app.route('/export-batch', methods=['POST'])
+def export_batch():
+    try:
+        image_paths = request.json.get('image_paths', [])
+        export_format = request.json.get('format', 'png')
+        
+        if not image_paths:
+            return jsonify({'status': 'error', 'message': 'No images selected'}), 400
+            
+        # Create a temporary ZIP file
+        zip_filename = f'desert_art_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.zip'
+        zip_path = os.path.join('static/generated', zip_filename)
+        
+        # Ensure the target resolution
+        target_size = (1200, 1200)
+        
+        with zipfile.ZipFile(zip_path, 'w') as zipf:
+            for idx, path in enumerate(image_paths):
+                if path.startswith('/'):
+                    path = path[1:]  # Remove leading slash
+                
+                if os.path.exists(path):
+                    # Open and resize the image to 1200x1200 if needed
+                    with Image.open(path) as img:
+                        # Resize if not already at target size
+                        if img.size != target_size:
+                            img = img.resize(target_size, Image.Resampling.LANCZOS)
+                        
+                        # Convert to RGB if PNG and exporting as JPG
+                        if export_format.lower() == 'jpg' and img.mode in ('RGBA', 'LA'):
+                            img = img.convert('RGB')
+                        
+                        # Save to bytes with high quality
+                        img_byte_arr = io.BytesIO()
+                        save_kwargs = {'format': 'JPEG' if export_format.lower() == 'jpg' else 'PNG'}
+                        if export_format.lower() == 'jpg':
+                            save_kwargs['quality'] = 95  # High quality JPEG
+                        else:
+                            save_kwargs['optimize'] = True  # Optimize PNG
+                        
+                        img.save(img_byte_arr, **save_kwargs)
+                        img_byte_arr.seek(0)
+                        
+                        # Add to ZIP with new format extension
+                        base_name = os.path.splitext(os.path.basename(path))[0]
+                        zipf.writestr(f'{base_name}.{export_format.lower()}', img_byte_arr.getvalue())
+        
+        return jsonify({
+            'status': 'success',
+            'download_url': f'/{zip_path}'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
 def save_image(image_data, params):
     from models import ArtworkGeneration
     
@@ -48,9 +108,13 @@ def save_image(image_data, params):
     filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
     filepath = f'static/generated/{filename}'
     
-    # Save image
-    with open(filepath, 'wb') as f:
-        f.write(base64.b64decode(image_data.split(',')[1]))
+    # Decode and save image at 1200x1200 resolution
+    img_data = base64.b64decode(image_data.split(',')[1])
+    with Image.open(io.BytesIO(img_data)) as img:
+        # Resize to 1200x1200 if not already at that size
+        if img.size != (1200, 1200):
+            img = img.resize((1200, 1200), Image.Resampling.LANCZOS)
+        img.save(filepath, 'PNG', optimize=True)
     
     # Save to database
     artwork = ArtworkGeneration(

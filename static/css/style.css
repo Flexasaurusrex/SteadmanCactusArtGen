@@ -78,6 +78,7 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
+    position: relative;
 }
 
 .gallery-item img, .gallery-item canvas {
@@ -85,6 +86,30 @@ body {
     height: auto;
     border-radius: 4px;
     margin-bottom: 1rem;
+}
+
+.image-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.image-select {
+    margin: 0;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.export-controls {
+    background-color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
 }
 
 .history-section {
@@ -144,5 +169,10 @@ body {
     .gallery, .history-gallery {
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
         gap: 1rem;
+    }
+    
+    .export-controls {
+        flex-direction: column;
+        align-items: stretch;
     }
 }

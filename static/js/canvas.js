@@ -5,12 +5,17 @@ class ArtCanvas {
         this.setupCanvas();
     }
     
-    setupCanvas() {
-        // Make canvas responsive
+    setupCanvas(forceSize = null) {
+        // Make canvas responsive or use forced size for exports
         const resize = () => {
-            const parent = this.canvas.parentElement;
-            this.canvas.width = parent.clientWidth;
-            this.canvas.height = 400;
+            if (forceSize) {
+                this.canvas.width = forceSize.width;
+                this.canvas.height = forceSize.height;
+            } else {
+                const parent = this.canvas.parentElement;
+                this.canvas.width = parent.clientWidth;
+                this.canvas.height = 400;
+            }
         };
         
         window.addEventListener('resize', resize);
