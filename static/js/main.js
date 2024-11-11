@@ -69,6 +69,11 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('intensity', intensitySlider.value);
         formData.append('chaos', chaosSlider.value);
         formData.append('color_tone', colorToneSelect.value);
+        formData.append('lineThickness', lineThicknessSlider.value);
+        formData.append('vegetationDensity', vegetationDensitySlider.value);
+        formData.append('mountainComplexity', mountainComplexitySlider.value);
+        formData.append('textureGrain', textureGrainSlider.value);
+        formData.append('colorIntensity', colorIntensitySlider.value);
         
         // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');
@@ -87,22 +92,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Clear existing gallery
                 gallery.innerHTML = '';
                 
-                // Add new images
+                // Add new images with their unique parameters
                 data.images.forEach(img => {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    const image = document.createElement('img');
-                    image.src = img.image;
-                    image.alt = `Generated Art ${img.id}`;
+                    // Create a new canvas for each generated image
+                    const generatedCanvas = document.createElement('canvas');
+                    generatedCanvas.className = 'generated-canvas';
+                    const artCanvas = new ArtCanvas(generatedCanvas);
+                    
+                    // Apply the unique parameters to generate the image
+                    artCanvas.updatePreview(img.parameters);
                     
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
-                    downloadBtn.href = img.image;
+                    downloadBtn.href = generatedCanvas.toDataURL('image/png');
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     
-                    div.appendChild(image);
+                    div.appendChild(generatedCanvas);
                     div.appendChild(downloadBtn);
                     gallery.appendChild(div);
                 });
