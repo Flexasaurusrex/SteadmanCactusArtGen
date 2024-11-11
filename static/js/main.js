@@ -111,21 +111,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     div.appendChild(generatedCanvas);
                     gallery.appendChild(div);
                     
-                    // Now that the canvas is in the DOM, we can safely initialize ArtCanvas
+                    // Initialize ArtCanvas with randomized parameters from backend
                     const artCanvas = new ArtCanvas(canvasId);
-                    
-                    // Update the canvas with the image data
-                    const image = new Image();
-                    image.onload = () => {
-                        const ctx = generatedCanvas.getContext('2d');
-                        ctx.drawImage(image, 0, 0);
-                    };
-                    image.src = img.image;
+                    artCanvas.updatePreview(img.parameters); // Use the randomized parameters
                     
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
-                    downloadBtn.href = img.image;
+                    downloadBtn.href = generatedCanvas.toDataURL('image/png');
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     div.appendChild(downloadBtn);
                 });
