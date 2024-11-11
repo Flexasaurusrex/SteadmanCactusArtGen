@@ -24,13 +24,13 @@ class ArtCanvas {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // Set desert colors based on colorTone with added variations
+        // Enhanced color palettes with new cloud colors
         const colors = {
             desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
-            sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B'],
-            night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225'],
-            morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22'],
-            storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F']
+            sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
+            night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225', '#B0C4DE'],
+            morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
+            storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
         };
         
         const selectedColors = colors[colorTone] || colors.desert;
@@ -59,61 +59,98 @@ class ArtCanvas {
     }
 
     drawClouds(colors, intensity, chaos) {
-        const cloudCount = Math.floor(3 + chaos * 4);
-        const baseColor = colors[2]; // Use the lightest color for clouds
-        const shadowColor = colors[0]; // Use darker color for shadows
+        const cloudCount = Math.floor(4 + chaos * 5);
+        const baseColor = colors[2]; // Light base color
+        const accentColors = colors.slice(4); // New accent colors for gradients
         
+        // Create gradient for cloud background
+        const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height * 0.4);
+        skyGradient.addColorStop(0, `${accentColors[0]}40`);
+        skyGradient.addColorStop(1, `${baseColor}10`);
+        
+        // Apply sky gradient
+        this.ctx.fillStyle = skyGradient;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height * 0.4);
+
         for (let i = 0; i < cloudCount; i++) {
-            const centerX = (this.canvas.width * (i + 1)) / (cloudCount + 1) + (Math.random() - 0.5) * 100 * chaos;
-            const centerY = this.canvas.height * (0.15 + Math.random() * 0.15);
-            const cloudSize = (40 + Math.random() * 60) * intensity;
+            const centerX = (this.canvas.width * (i + 0.5)) / cloudCount + (Math.random() - 0.5) * 100 * chaos;
+            const centerY = this.canvas.height * (0.1 + Math.random() * 0.2);
+            const cloudSize = (50 + Math.random() * 70) * intensity;
             
-            // Draw main cloud mass with multiple overlapping circles
-            const segments = 5 + Math.floor(chaos * 5);
-            for (let j = 0; j < segments; j++) {
-                const offsetX = (Math.random() - 0.5) * cloudSize * 0.5;
-                const offsetY = (Math.random() - 0.5) * cloudSize * 0.3;
-                const radius = cloudSize * (0.5 + Math.random() * 0.5);
-                
-                // Draw main cloud segment
-                this.ctx.beginPath();
-                this.ctx.arc(centerX + offsetX, centerY + offsetY, radius, 0, Math.PI * 2);
-                this.ctx.fillStyle = baseColor;
-                this.ctx.fill();
-                
-                // Add dark undertones for storm suggestion
-                this.ctx.beginPath();
-                this.ctx.arc(centerX + offsetX, centerY + offsetY + radius * 0.2, radius * 0.8, 0, Math.PI * 2);
-                this.ctx.fillStyle = `${shadowColor}40`; // 40 is hex for 25% opacity
-                this.ctx.fill();
-            }
+            // Create swirling pattern using Bezier curves
+            const segmentCount = 8 + Math.floor(chaos * 8);
+            const rotationAngle = Math.PI * 2 * Math.random() * chaos;
             
-            // Add Steadman-style ink splatters around edges
-            const splatCount = 20 + Math.floor(chaos * 30);
-            for (let k = 0; k < splatCount; k++) {
-                const angle = Math.random() * Math.PI * 2;
-                const distance = cloudSize * (0.8 + Math.random() * 0.4);
-                const x = centerX + Math.cos(angle) * distance;
-                const y = centerY + Math.sin(angle) * distance;
+            for (let j = 0; j < segmentCount; j++) {
+                const angle = (Math.PI * 2 * j) / segmentCount + rotationAngle;
+                const nextAngle = (Math.PI * 2 * (j + 1)) / segmentCount + rotationAngle;
                 
-                // Ink splatter
+                // Control points for Bezier curve
+                const radius = cloudSize * (0.7 + Math.random() * 0.5);
+                const cp1Radius = radius * (0.8 + Math.random() * 0.4);
+                const cp2Radius = radius * (0.8 + Math.random() * 0.4);
+                
+                const x1 = centerX + Math.cos(angle) * radius;
+                const y1 = centerY + Math.sin(angle) * radius * 0.5;
+                const x2 = centerX + Math.cos(nextAngle) * radius;
+                const y2 = centerY + Math.sin(nextAngle) * radius * 0.5;
+                
+                const cp1x = centerX + Math.cos(angle + Math.PI/6) * cp1Radius;
+                const cp1y = centerY + Math.sin(angle + Math.PI/6) * cp1Radius * 0.5;
+                const cp2x = centerX + Math.cos(nextAngle - Math.PI/6) * cp2Radius;
+                const cp2y = centerY + Math.sin(nextAngle - Math.PI/6) * cp2Radius * 0.5;
+                
+                // Create gradient for each cloud segment
+                const cloudGradient = this.ctx.createRadialGradient(
+                    centerX, centerY, 0,
+                    centerX, centerY, radius
+                );
+                
+                const cloudColor = accentColors[j % accentColors.length] || baseColor;
+                cloudGradient.addColorStop(0, `${cloudColor}E6`); // 90% opacity
+                cloudGradient.addColorStop(0.5, `${cloudColor}99`); // 60% opacity
+                cloudGradient.addColorStop(1, `${cloudColor}40`); // 25% opacity
+                
+                // Draw swirling cloud segment
                 this.ctx.beginPath();
-                this.ctx.arc(x, y, Math.random() * 3 * chaos, 0, Math.PI * 2);
-                this.ctx.fillStyle = `${shadowColor}80`; // 80 is hex for 50% opacity
+                this.ctx.moveTo(x1, y1);
+                this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+                this.ctx.lineTo(centerX, centerY);
+                this.ctx.closePath();
+                
+                this.ctx.fillStyle = cloudGradient;
                 this.ctx.fill();
                 
-                // Add wispy elements
-                if (Math.random() > 0.7) {
-                    const wisplength = cloudSize * 0.3 * Math.random();
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(x, y);
-                    this.ctx.lineTo(
-                        x + Math.cos(angle) * wisplength,
-                        y + Math.sin(angle) * wisplength
-                    );
-                    this.ctx.strokeStyle = `${baseColor}40`;
-                    this.ctx.lineWidth = 1;
-                    this.ctx.stroke();
+                // Add Steadman-style ink effects
+                if (chaos > 0.4) {
+                    const inkPoints = [
+                        {x: x1, y: y1},
+                        {x: cp1x, y: cp1y},
+                        {x: cp2x, y: cp2y},
+                        {x: x2, y: y2}
+                    ];
+                    
+                    inkPoints.forEach(point => {
+                        if (Math.random() > 0.5) {
+                            const splatCount = 3 + Math.floor(Math.random() * 5);
+                            for (let k = 0; k < splatCount; k++) {
+                                const splatterRadius = Math.random() * 3 * chaos;
+                                const offsetX = (Math.random() - 0.5) * 20 * chaos;
+                                const offsetY = (Math.random() - 0.5) * 20 * chaos;
+                                
+                                this.ctx.beginPath();
+                                this.ctx.arc(
+                                    point.x + offsetX,
+                                    point.y + offsetY,
+                                    splatterRadius,
+                                    0,
+                                    Math.PI * 2
+                                );
+                                this.ctx.fillStyle = `${colors[0]}80`;
+                                this.ctx.fill();
+                            }
+                        }
+                    });
                 }
             }
         }
