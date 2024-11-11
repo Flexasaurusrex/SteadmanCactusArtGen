@@ -3,6 +3,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const quantityInput = document.getElementById('quantity');
     const intensitySlider = document.getElementById('intensity');
     const chaosSlider = document.getElementById('chaos');
+    const lineThicknessSlider = document.getElementById('lineThickness');
+    const vegetationDensitySlider = document.getElementById('vegetationDensity');
+    const mountainComplexitySlider = document.getElementById('mountainComplexity');
+    const textureGrainSlider = document.getElementById('textureGrain');
+    const colorIntensitySlider = document.getElementById('colorIntensity');
     const colorToneSelect = document.getElementById('colorTone');
     const gallery = document.getElementById('gallery');
     
@@ -14,11 +19,43 @@ document.addEventListener('DOMContentLoaded', function() {
         canvas.updatePreview({
             intensity: intensitySlider.value,
             chaos: chaosSlider.value,
+            lineThickness: lineThicknessSlider.value,
+            vegetationDensity: vegetationDensitySlider.value,
+            mountainComplexity: mountainComplexitySlider.value,
+            textureGrain: textureGrainSlider.value,
+            colorIntensity: colorIntensitySlider.value,
             colorTone: colorToneSelect.value
+        });
+
+        // Update value displays
+        document.querySelectorAll('.control-group').forEach(group => {
+            const slider = group.querySelector('.slider');
+            const display = group.querySelector('.value-display');
+            if (slider && display) {
+                let value = slider.value;
+                if (slider.id === 'intensity' || slider.id === 'chaos') {
+                    value = `${Math.round(value * 100)}%`;
+                } else if (slider.id === 'mountainComplexity') {
+                    value = Math.round(value);
+                } else {
+                    value = `${value}x`;
+                }
+                display.textContent = value;
+            }
         });
     };
     
-    [intensitySlider, chaosSlider, colorToneSelect].forEach(element => {
+    // Add event listeners to all sliders and controls
+    [
+        intensitySlider,
+        chaosSlider,
+        lineThicknessSlider,
+        vegetationDensitySlider,
+        mountainComplexitySlider,
+        textureGrainSlider,
+        colorIntensitySlider,
+        colorToneSelect
+    ].forEach(element => {
         element.addEventListener('change', updatePreview);
         element.addEventListener('input', updatePreview);
     });
