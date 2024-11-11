@@ -97,21 +97,33 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    // Create a new canvas for each generated image
+                    // Create a unique ID for the canvas
+                    const canvasId = `generated-canvas-${img.id}`;
                     const generatedCanvas = document.createElement('canvas');
+                    generatedCanvas.id = canvasId;
                     generatedCanvas.className = 'generated-canvas';
-                    const artCanvas = new ArtCanvas(generatedCanvas);
-                    
-                    // Apply the unique parameters to generate the image
-                    artCanvas.updatePreview(img.parameters);
+
+                    // Add the canvas to DOM first
+                    div.appendChild(generatedCanvas);
+
+                    // Then initialize ArtCanvas with the proper ID
+                    const artCanvas = new ArtCanvas(canvasId);
+
+                    // Update the canvas with the image data
+                    const image = new Image();
+                    image.onload = () => {
+                        generatedCanvas.width = image.width;
+                        generatedCanvas.height = image.height;
+                        generatedCanvas.getContext('2d').drawImage(image, 0, 0);
+                    };
+                    image.src = img.image;
                     
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
-                    downloadBtn.href = generatedCanvas.toDataURL('image/png');
+                    downloadBtn.href = img.image;
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     
-                    div.appendChild(generatedCanvas);
                     div.appendChild(downloadBtn);
                     gallery.appendChild(div);
                 });
