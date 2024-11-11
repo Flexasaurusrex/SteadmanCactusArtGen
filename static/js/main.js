@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const mountainComplexitySlider = document.getElementById('mountainComplexity');
     const textureGrainSlider = document.getElementById('textureGrain');
     const colorIntensitySlider = document.getElementById('colorIntensity');
+    const hueAdjustSlider = document.getElementById('hueAdjust');
     const colorToneSelect = document.getElementById('colorTone');
     const gallery = document.getElementById('gallery');
     
@@ -24,6 +25,7 @@ document.addEventListener('DOMContentLoaded', function() {
             mountainComplexity: mountainComplexitySlider.value,
             textureGrain: textureGrainSlider.value,
             colorIntensity: colorIntensitySlider.value,
+            hueAdjust: hueAdjustSlider.value,
             colorTone: colorToneSelect.value
         });
 
@@ -37,6 +39,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     value = `${Math.round(value * 100)}%`;
                 } else if (slider.id === 'mountainComplexity') {
                     value = Math.round(value);
+                } else if (slider.id === 'hueAdjust') {
+                    value = `${value}°`;
                 } else {
                     value = `${value}x`;
                 }
@@ -54,6 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
         mountainComplexitySlider,
         textureGrainSlider,
         colorIntensitySlider,
+        hueAdjustSlider,
         colorToneSelect
     ].forEach(element => {
         element.addEventListener('change', updatePreview);
@@ -74,6 +79,7 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('mountainComplexity', mountainComplexitySlider.value);
         formData.append('textureGrain', textureGrainSlider.value);
         formData.append('colorIntensity', colorIntensitySlider.value);
+        formData.append('hueAdjust', hueAdjustSlider.value);
         
         // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');
