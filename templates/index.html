@@ -17,7 +17,7 @@
         
         <main>
             <div class="controls">
-                <div class="row">
+                <div class="row g-3">
                     <div class="col-md-6">
                         <div class="control-group">
                             <label for="intensity">Overall Intensity</label>
@@ -66,33 +66,33 @@
                             <input type="range" id="hueAdjust" class="slider" min="-180" max="180" step="5" value="0">
                             <span class="value-display">0°</span>
                         </div>
-                        
-                        <div class="control-group">
-                            <label for="colorTone">Color Palette</label>
-                            <select id="colorTone" class="form-select">
-                                <option value="desert">Desert Sand</option>
-                                <option value="sunset">Desert Sunset</option>
-                                <option value="night">Desert Night</option>
-                                <option value="morning">Desert Morning</option>
-                                <option value="storm">Desert Storm</option>
-                            </select>
-                        </div>
-
-                        <div class="control-group form-check">
-                            <input type="checkbox" class="form-check-input" id="pradifyToggle">
-                            <label class="form-check-label" for="pradifyToggle">PRADIFY</label>
-                        </div>
-
-                        <div class="control-group form-check">
-                            <input type="checkbox" class="form-check-input" id="rainbowSquiggleToggle">
-                            <label class="form-check-label" for="rainbowSquiggleToggle">Rainbow Thing</label>
-                        </div>
                     </div>
                     
                     <div class="col-md-6">
                         <div class="preview-container">
                             <label>Preview</label>
                             <canvas id="previewCanvas" class="preview-canvas"></canvas>
+                            
+                            <!-- Moved controls -->
+                            <div class="compact-controls">
+                                <select id="colorTone" class="form-select">
+                                    <option value="desert">Desert Sand</option>
+                                    <option value="sunset">Desert Sunset</option>
+                                    <option value="night">Desert Night</option>
+                                    <option value="morning">Desert Morning</option>
+                                    <option value="storm">Desert Storm</option>
+                                </select>
+                                <div class="toggle-group">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="pradifyToggle">
+                                        <label class="form-check-label" for="pradifyToggle">PRADIFY</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="rainbowSquiggleToggle">
+                                        <label class="form-check-label" for="rainbowSquiggleToggle">Rainbow Thing</label>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
