@@ -10,10 +10,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const hueAdjustSlider = document.getElementById('hueAdjust');
     const colorToneSelect = document.getElementById('colorTone');
     const pradifyToggle = document.getElementById('pradifyToggle');
+    const pradifyHueSlider = document.getElementById('pradifyHue');
+    const pradifyControls = document.querySelector('.pradify-controls');
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
     const canvas = new ArtCanvas('previewCanvas');
+    
+    // Show/hide PRADIFY controls based on toggle
+    pradifyToggle.addEventListener('change', function() {
+        pradifyControls.style.display = this.checked ? 'block' : 'none';
+        updatePreview();
+    });
     
     // State for tracking selected images and history visibility
     let selectedImages = new Set();
@@ -187,7 +195,8 @@ document.addEventListener('DOMContentLoaded', function() {
             colorIntensity: colorIntensitySlider.value,
             hueAdjust: hueAdjustSlider.value,
             colorTone: colorToneSelect.value,
-            pradify: pradifyToggle.checked
+            pradify: pradifyToggle.checked,
+            pradifyHue: pradifyHueSlider.value
         });
 
         // Update value displays
@@ -200,7 +209,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     value = `${Math.round(value * 100)}%`;
                 } else if (slider.id === 'mountainComplexity') {
                     value = Math.round(value);
-                } else if (slider.id === 'hueAdjust') {
+                } else if (slider.id === 'hueAdjust' || slider.id === 'pradifyHue') {
                     value = `${value}°`;
                 } else {
                     value = `${value}x`;
@@ -220,6 +229,7 @@ document.addEventListener('DOMContentLoaded', function() {
         textureGrainSlider,
         colorIntensitySlider,
         hueAdjustSlider,
+        pradifyHueSlider,
         colorToneSelect,
         pradifyToggle
     ].forEach(element => {
@@ -242,6 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
         formData.append('pradify', pradifyToggle.checked);
+        formData.append('pradifyHue', pradifyHueSlider.value);
         
         // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');
