@@ -245,9 +245,10 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
         
-        // Add canvas data to formData
+        // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');
-        formData.append('canvas_data', previewCanvas.toDataURL('image/png'));
+        const canvasData = previewCanvas.toDataURL('image/png');
+        formData.append('canvas_data', canvasData);
         
         try {
             const response = await fetch('/generate', {
@@ -266,12 +267,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
+                    // Create canvas wrapper to ensure proper sizing
+                    const canvasWrapper = document.createElement('div');
+                    canvasWrapper.style.width = '100%';
+                    canvasWrapper.style.height = 'auto';
+                    canvasWrapper.style.position = 'relative';
+                    
+                    // Replace canvas-based display with direct image rendering
                     const imgElement = document.createElement('img');
                     imgElement.src = img.image;
                     imgElement.className = 'generated-canvas';
                     imgElement.width = 1200;
                     imgElement.height = 1200;
-                    div.appendChild(imgElement);
+                    canvasWrapper.appendChild(imgElement);
+                    div.appendChild(canvasWrapper);
                     
                     // Add controls (checkbox and download button)
                     const checkbox = document.createElement('input');
