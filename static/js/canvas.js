@@ -7,6 +7,7 @@ class ArtCanvas {
         this.initializationAttempts = 0;
         this.maxAttempts = 3;
         this.pradifyReady = false;
+        this.rainbowSquiggleReady = false;
         
         // Initialize Prada image
         this.pradaImage = new Image();
@@ -18,6 +19,18 @@ class ArtCanvas {
         this.pradaImage.onerror = () => {
             console.error('Failed to load Prada image');
             this.pradifyReady = false;
+        };
+
+        // Initialize Rainbow Squiggle
+        this.rainbowSquiggleImage = new Image();
+        this.rainbowSquiggleImage.src = '/static/images/RAINBOWSQUIGGLE.svg';
+        this.rainbowSquiggleImage.onload = () => {
+            console.log('Rainbow Squiggle loaded successfully');
+            this.rainbowSquiggleReady = true;
+        };
+        this.rainbowSquiggleImage.onerror = () => {
+            console.error('Failed to load Rainbow Squiggle');
+            this.rainbowSquiggleReady = false;
         };
         
         // Start initialization
@@ -110,7 +123,7 @@ class ArtCanvas {
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
-                pradify = false } = params;
+                pradify = false, rainbowSquiggle = false } = params;
         
         try {
             // Clear canvas
@@ -140,6 +153,11 @@ class ArtCanvas {
                 parseFloat(lineThickness), parseFloat(vegetationDensity),
                 parseInt(mountainComplexity), parseFloat(textureGrain));
 
+            // Add Rainbow Squiggle if enabled (before PRADA to ensure it's behind)
+            if (rainbowSquiggle) {
+                this.addRainbowSquiggle();
+            }
+
             // Add PRADA overlay if enabled
             if (pradify) {
                 this.addPradaOverlay();
@@ -147,6 +165,24 @@ class ArtCanvas {
         } catch (error) {
             console.error('Error updating preview:', error);
         }
+    }
+
+    addRainbowSquiggle() {
+        if (!this.rainbowSquiggleReady) {
+            console.log('Rainbow Squiggle not yet loaded');
+            return;
+        }
+
+        // Calculate random vertical position in top third of canvas
+        const maxTop = this.canvas.height * 0.33; // Top third of canvas
+        const minTop = 20; // Minimum padding from top
+        const randomTop = minTop + (Math.random() * (maxTop - minTop));
+
+        const squiggleWidth = this.canvas.width * 0.8;  // 80% of canvas width
+        const squiggleHeight = squiggleWidth * (this.rainbowSquiggleImage.height / this.rainbowSquiggleImage.width);
+        const x = (this.canvas.width - squiggleWidth) / 2;
+
+        this.ctx.drawImage(this.rainbowSquiggleImage, x, randomTop, squiggleWidth, squiggleHeight);
     }
 
     addPradaOverlay() {

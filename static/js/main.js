@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const hueAdjustSlider = document.getElementById('hueAdjust');
     const colorToneSelect = document.getElementById('colorTone');
     const pradifyToggle = document.getElementById('pradifyToggle');
+    const rainbowSquiggleToggle = document.getElementById('rainbowSquiggleToggle');
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
@@ -187,7 +188,8 @@ document.addEventListener('DOMContentLoaded', function() {
             colorIntensity: colorIntensitySlider.value,
             hueAdjust: hueAdjustSlider.value,
             colorTone: colorToneSelect.value,
-            pradify: pradifyToggle.checked
+            pradify: pradifyToggle.checked,
+            rainbowSquiggle: rainbowSquiggleToggle.checked
         });
 
         // Update value displays
@@ -221,7 +223,8 @@ document.addEventListener('DOMContentLoaded', function() {
         colorIntensitySlider,
         hueAdjustSlider,
         colorToneSelect,
-        pradifyToggle
+        pradifyToggle,
+        rainbowSquiggleToggle
     ].forEach(element => {
         element.addEventListener('change', updatePreview);
         element.addEventListener('input', updatePreview);
@@ -242,6 +245,7 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
         formData.append('pradify', pradifyToggle.checked);
+        formData.append('rainbowSquiggle', rainbowSquiggleToggle.checked);
         
         // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');
