@@ -1,17 +1,25 @@
 class ArtCanvas {
     constructor(canvasId) {
         this.canvas = document.getElementById(canvasId);
+        this.initialized = false;
+        
         if (!this.canvas) {
             console.error(`Canvas element with id ${canvasId} not found`);
             return;
         }
-        this.ctx = this.canvas.getContext('2d');
-        if (!this.ctx) {
-            console.error('Failed to get canvas context');
-            return;
-        }
-        this.initialized = true;
-        this.setupCanvas();
+        
+        // Wait for next frame to ensure canvas is ready
+        requestAnimationFrame(() => {
+            this.ctx = this.canvas.getContext('2d');
+            if (!this.ctx) {
+                console.error('Failed to get canvas context');
+                return;
+            }
+            this.initialized = true;
+            this.setupCanvas();
+            // Initial clear
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        });
     }
     
     setupCanvas(forceSize = null) {

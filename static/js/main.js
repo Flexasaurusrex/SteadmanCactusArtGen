@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
     const generateBtn = document.getElementById('generateBtn');
-    const quantityInput = document.getElementById('quantity');
     const intensitySlider = document.getElementById('intensity');
     const chaosSlider = document.getElementById('chaos');
     const lineThicknessSlider = document.getElementById('lineThickness');
@@ -37,7 +36,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Add history section if there are previous artworks
             if (artworks.length > 0) {
-                // Create history section
                 const historySection = document.createElement('div');
                 historySection.className = 'history-section mt-5';
                 historySection.innerHTML = '<h3>Previously Generated Art</h3>';
@@ -49,13 +47,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    // Create image element for history item
                     const img = document.createElement('img');
                     img.src = artwork.image_path;
                     img.alt = `Generated on ${new Date(artwork.created_at).toLocaleDateString()}`;
                     img.className = 'img-fluid';
                     
-                    // Add checkbox for batch selection
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.className = 'image-select';
@@ -69,7 +65,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         updateExportOptions();
                     });
                     
-                    // Add download button
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
@@ -234,7 +229,6 @@ document.addEventListener('DOMContentLoaded', function() {
         generateBtn.textContent = 'Generating...';
         
         const formData = new FormData();
-        formData.append('quantity', quantityInput.value);
         formData.append('intensity', intensitySlider.value);
         formData.append('chaos', chaosSlider.value);
         formData.append('color_tone', colorToneSelect.value);
@@ -262,53 +256,52 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Clear existing gallery
                 gallery.innerHTML = '';
                 
-                // Add new images with their unique parameters
-                data.images.forEach(img => {
-                    const div = document.createElement('div');
-                    div.className = 'gallery-item';
-                    
-                    // Create canvas wrapper to ensure proper sizing
-                    const canvasWrapper = document.createElement('div');
-                    canvasWrapper.style.width = '100%';
-                    canvasWrapper.style.height = 'auto';
-                    canvasWrapper.style.position = 'relative';
-                    
-                    // Replace canvas-based display with direct image rendering
-                    const imgElement = document.createElement('img');
-                    imgElement.src = img.image;
-                    imgElement.className = 'generated-canvas';
-                    imgElement.width = 1200;
-                    imgElement.height = 1200;
-                    canvasWrapper.appendChild(imgElement);
-                    div.appendChild(canvasWrapper);
-                    
-                    // Add controls (checkbox and download button)
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.className = 'image-select';
-                    checkbox.dataset.path = img.image;
-                    checkbox.addEventListener('change', (e) => {
-                        if (e.target.checked) {
-                            selectedImages.add(e.target.dataset.path);
-                        } else {
-                            selectedImages.delete(e.target.dataset.path);
-                        }
-                        updateExportOptions();
-                    });
-                    
-                    const downloadBtn = document.createElement('a');
-                    downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
-                    downloadBtn.textContent = 'Download';
-                    downloadBtn.href = img.image;
-                    downloadBtn.download = `desert-art-${img.id}.png`;
-                    
-                    const controls = document.createElement('div');
-                    controls.className = 'image-controls';
-                    controls.appendChild(checkbox);
-                    controls.appendChild(downloadBtn);
-                    div.appendChild(controls);
-                    gallery.appendChild(div);
+                // Add new image with its unique parameters
+                const img = data.images[0];
+                const div = document.createElement('div');
+                div.className = 'gallery-item';
+                
+                // Create canvas wrapper to ensure proper sizing
+                const canvasWrapper = document.createElement('div');
+                canvasWrapper.style.width = '100%';
+                canvasWrapper.style.height = 'auto';
+                canvasWrapper.style.position = 'relative';
+                
+                // Replace canvas-based display with direct image rendering
+                const imgElement = document.createElement('img');
+                imgElement.src = img.image;
+                imgElement.className = 'generated-canvas';
+                imgElement.width = 1200;
+                imgElement.height = 1200;
+                canvasWrapper.appendChild(imgElement);
+                div.appendChild(canvasWrapper);
+                
+                // Add controls (checkbox and download button)
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'image-select';
+                checkbox.dataset.path = img.image;
+                checkbox.addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        selectedImages.add(e.target.dataset.path);
+                    } else {
+                        selectedImages.delete(e.target.dataset.path);
+                    }
+                    updateExportOptions();
                 });
+                
+                const downloadBtn = document.createElement('a');
+                downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
+                downloadBtn.textContent = 'Download';
+                downloadBtn.href = img.image;
+                downloadBtn.download = `desert-art-${img.id}.png`;
+                
+                const controls = document.createElement('div');
+                controls.className = 'image-controls';
+                controls.appendChild(checkbox);
+                controls.appendChild(downloadBtn);
+                div.appendChild(controls);
+                gallery.appendChild(div);
                 
                 // Add export controls if not already present
                 if (!document.querySelector('.export-controls')) {

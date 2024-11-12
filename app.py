@@ -204,7 +204,6 @@ def randomize_parameters(base_params):
 @app.route('/generate', methods=['POST'])
 def generate_art():
     try:
-        quantity = int(request.form.get('quantity', 1))
         base_params = {
             'intensity': float(request.form.get('intensity', 0.5)),
             'chaos': float(request.form.get('chaos', 0.5)),
@@ -222,23 +221,19 @@ def generate_art():
         if not canvas_data:
             return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
         
-        generated_images = []
-        for _ in range(quantity):
-            # Generate randomized parameters for each image
-            variation_params = randomize_parameters(base_params)
-            
-            # Save the image and get the filepath
-            filepath = save_image(canvas_data, variation_params)
-            
-            generated_images.append({
-                'image': f'/{filepath}',
-                'id': random.randint(1000, 9999),
-                'parameters': variation_params
-            })
+        # Generate randomized parameters for the image
+        variation_params = randomize_parameters(base_params)
+        
+        # Save the image and get the filepath
+        filepath = save_image(canvas_data, variation_params)
         
         return jsonify({
             'status': 'success',
-            'images': generated_images
+            'images': [{
+                'image': f'/{filepath}',
+                'id': random.randint(1000, 9999),
+                'parameters': variation_params
+            }]
         })
     except Exception as e:
         return jsonify({
