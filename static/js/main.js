@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const colorIntensitySlider = document.getElementById('colorIntensity');
     const hueAdjustSlider = document.getElementById('hueAdjust');
     const colorToneSelect = document.getElementById('colorTone');
+    const pradifyToggle = document.getElementById('pradifyToggle');
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
@@ -185,7 +186,8 @@ document.addEventListener('DOMContentLoaded', function() {
             textureGrain: textureGrainSlider.value,
             colorIntensity: colorIntensitySlider.value,
             hueAdjust: hueAdjustSlider.value,
-            colorTone: colorToneSelect.value
+            colorTone: colorToneSelect.value,
+            pradify: pradifyToggle.checked
         });
 
         // Update value displays
@@ -218,7 +220,8 @@ document.addEventListener('DOMContentLoaded', function() {
         textureGrainSlider,
         colorIntensitySlider,
         hueAdjustSlider,
-        colorToneSelect
+        colorToneSelect,
+        pradifyToggle
     ].forEach(element => {
         element.addEventListener('change', updatePreview);
         element.addEventListener('input', updatePreview);
@@ -238,6 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('textureGrain', textureGrainSlider.value);
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
+        formData.append('pradify', pradifyToggle.checked);
         
         // Get the preview canvas data and append it to formData
         const previewCanvas = document.getElementById('previewCanvas');

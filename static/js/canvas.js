@@ -6,6 +6,8 @@ class ArtCanvas {
         this.initialized = false;
         this.initializationAttempts = 0;
         this.maxAttempts = 3;
+        this.pradaImage = new Image();
+        this.pradaImage.src = '/static/images/PRADIFY.png';
         
         // Start initialization
         this.initialize();
@@ -96,7 +98,8 @@ class ArtCanvas {
         }
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
-                mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0 } = params;
+                mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
+                pradify = false } = params;
         
         try {
             // Clear canvas
@@ -125,9 +128,23 @@ class ArtCanvas {
             this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
                 parseFloat(lineThickness), parseFloat(vegetationDensity),
                 parseInt(mountainComplexity), parseFloat(textureGrain));
+
+            // Add PRADA overlay if enabled
+            if (pradify) {
+                this.addPradaOverlay();
+            }
         } catch (error) {
             console.error('Error updating preview:', error);
         }
+    }
+
+    addPradaOverlay() {
+        const overlayWidth = this.canvas.width * 0.4;  // 40% of canvas width
+        const overlayHeight = overlayWidth * (this.pradaImage.height / this.pradaImage.width);
+        const x = (this.canvas.width - overlayWidth) / 2;
+        const y = this.canvas.height - overlayHeight - 10;  // 10px padding from bottom
+
+        this.ctx.drawImage(this.pradaImage, x, y, overlayWidth, overlayHeight);
     }
 
     adjustColorHue(color, hueAdjust) {
