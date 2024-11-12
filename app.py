@@ -73,10 +73,12 @@ def export_batch():
                         
                         # Save to bytes with high quality
                         img_byte_arr = io.BytesIO()
-                        save_kwargs = {'format': 'JPEG' if export_format.lower() == 'jpg' else 'PNG'}
+                        save_kwargs = {}
                         if export_format.lower() == 'jpg':
+                            save_kwargs['format'] = 'JPEG'
                             save_kwargs['quality'] = 95  # High quality JPEG
                         else:
+                            save_kwargs['format'] = 'PNG'
                             save_kwargs['optimize'] = True  # Optimize PNG
                         
                         img.save(img_byte_arr, **save_kwargs)
@@ -131,16 +133,16 @@ def randomize_parameters(base_params):
     # Create a copy of the base parameters
     params = base_params.copy()
     
-    # Define variation ranges for each parameter type
+    # Define variation ranges for each parameter type with increased ranges and adjusted weights
     variations = {
-        'intensity': {'range': 0.15, 'min': 0.1, 'max': 1.0, 'weight': 1.0},
-        'chaos': {'range': 0.20, 'min': 0.1, 'max': 1.0, 'weight': 1.2},
-        'lineThickness': {'range': 0.2, 'min': 0.5, 'max': 3.0, 'weight': 0.8},
-        'vegetationDensity': {'range': 0.15, 'min': 0.2, 'max': 2.0, 'weight': 0.9},
-        'mountainComplexity': {'range': 2, 'min': 3, 'max': 12, 'weight': 1.0},
-        'textureGrain': {'range': 0.15, 'min': 0.2, 'max': 2.0, 'weight': 0.7},
-        'colorIntensity': {'range': 0.15, 'min': 0.5, 'max': 1.5, 'weight': 1.1},
-        'hueAdjust': {'range': 15, 'min': -180, 'max': 180, 'weight': 0.5}
+        'intensity': {'range': 0.3, 'min': 0.1, 'max': 1.0, 'weight': 1.2},
+        'chaos': {'range': 0.35, 'min': 0.1, 'max': 1.0, 'weight': 1.4},
+        'lineThickness': {'range': 0.4, 'min': 0.5, 'max': 3.0, 'weight': 1.0},
+        'vegetationDensity': {'range': 0.3, 'min': 0.2, 'max': 2.0, 'weight': 1.1},
+        'mountainComplexity': {'range': 3, 'min': 3, 'max': 12, 'weight': 1.2},
+        'textureGrain': {'range': 0.3, 'min': 0.2, 'max': 2.0, 'weight': 0.9},
+        'colorIntensity': {'range': 0.25, 'min': 0.5, 'max': 1.5, 'weight': 1.3},
+        'hueAdjust': {'range': 30, 'min': -180, 'max': 180, 'weight': 0.8}
     }
     
     # Color tone variations with weighted probabilities
@@ -174,9 +176,9 @@ def randomize_parameters(base_params):
             # Ensure values stay within bounds
             params[param_name] = max(variation['min'], min(variation['max'], new_value))
     
-    # Randomly change color tone based on weighted probabilities
+    # Randomly change color tone based on weighted probabilities with increased chance (50%)
     if 'color_tone' in params:
-        if random.random() < 0.3:  # 30% chance to change color tone
+        if random.random() < 0.5:  # 50% chance to change color tone
             params['color_tone'] = random.choices(
                 list(color_tones.keys()),
                 weights=list(color_tones.values())
