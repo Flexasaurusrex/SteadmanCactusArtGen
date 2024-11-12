@@ -7,9 +7,11 @@ from PIL import Image
 import io
 import base64
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 import zipfile
 from werkzeug.utils import secure_filename
+import threading
+import time
 
 class Base(DeclarativeBase):
     pass
@@ -23,6 +25,35 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
 }
 db.init_app(app)
+
+# Global flag to track cleanup thread initialization
+cleanup_thread_started = False
+
+def run_periodic_cleanup():
+    """
+    Run cleanup task periodically
+    """
+    from models import ArtworkGeneration
+    from utils.cleanup import cleanup_artwork_files
+    
+    while True:
+        try:
+            with app.app_context():
+                cleaned_files, cleaned_entries = cleanup_artwork_files(db, ArtworkGeneration)
+                if cleaned_files > 0 or cleaned_entries > 0:
+                    print(f"Cleanup completed: removed {cleaned_files} files and {cleaned_entries} database entries")
+        except Exception as e:
+            print(f"Error in cleanup task: {str(e)}")
+        # Run every 6 hours
+        time.sleep(6 * 60 * 60)
+
+@app.before_request
+def start_cleanup_thread():
+    global cleanup_thread_started
+    if not cleanup_thread_started:
+        cleanup_thread = threading.Thread(target=run_periodic_cleanup, daemon=True)
+        cleanup_thread.start()
+        cleanup_thread_started = True
 
 @app.route('/')
 def index():
@@ -42,8 +73,12 @@ def get_history():
 @app.route('/export-batch', methods=['POST'])
 def export_batch():
     try:
-        image_paths = request.json.get('image_paths', [])
-        export_format = request.json.get('format', 'png')
+        data = request.get_json()
+        if not data:
+            return jsonify({'status': 'error', 'message': 'No JSON data provided'}), 400
+            
+        image_paths = data.get('image_paths', [])
+        export_format = data.get('format', 'png')
         
         if not image_paths:
             return jsonify({'status': 'error', 'message': 'No images selected'}), 400
@@ -105,6 +140,10 @@ def save_image(image_data, params):
     # Create directory if it doesn't exist
     os.makedirs('static/generated', exist_ok=True)
     
+    # Clean up old files before saving new ones
+    from utils.cleanup import cleanup_artwork_files
+    cleanup_artwork_files(db, ArtworkGeneration)
+    
     # Generate unique filename
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
@@ -119,10 +158,9 @@ def save_image(image_data, params):
         img.save(filepath, 'PNG', optimize=True)
     
     # Save to database
-    artwork = ArtworkGeneration(
-        image_path=filepath,
-        style_params=params
-    )
+    artwork = ArtworkGeneration()
+    artwork.image_path = filepath
+    artwork.style_params = params
     db.session.add(artwork)
     db.session.commit()
     
