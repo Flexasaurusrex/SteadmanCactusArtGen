@@ -74,11 +74,13 @@ def export_batch():
                         
                         # Save to bytes with high quality
                         img_byte_arr = io.BytesIO()
-                        save_kwargs = {'format': 'JPEG' if export_format.lower() == 'jpg' else 'PNG'}
+                        save_kwargs = {}
                         if export_format.lower() == 'jpg':
-                            save_kwargs['quality'] = 95  # High quality JPEG
+                            save_kwargs['format'] = 'JPEG'
+                            save_kwargs['quality'] = 95
                         else:
-                            save_kwargs['optimize'] = True  # Optimize PNG
+                            save_kwargs['format'] = 'PNG'
+                            save_kwargs['optimize'] = True
                         
                         img.save(img_byte_arr, **save_kwargs)
                         img_byte_arr.seek(0)
@@ -97,35 +99,6 @@ def export_batch():
             'status': 'error',
             'message': str(e)
         }), 500
-
-def save_image(image_data, params):
-    from models import ArtworkGeneration
-    
-    # Create directory if it doesn't exist
-    os.makedirs('static/generated', exist_ok=True)
-    
-    # Generate unique filename
-    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
-    filepath = f'static/generated/{filename}'
-    
-    # Decode and save image at 1200x1200 resolution
-    img_data = base64.b64decode(image_data.split(',')[1])
-    with Image.open(io.BytesIO(img_data)) as img:
-        # Resize to 1200x1200 if not already at that size
-        if img.size != (1200, 1200):
-            img = img.resize((1200, 1200), Image.Resampling.LANCZOS)
-        img.save(filepath, 'PNG', optimize=True)
-    
-    # Save to database
-    artwork = ArtworkGeneration(
-        image_path=filepath,
-        style_params=params
-    )
-    db.session.add(artwork)
-    db.session.commit()
-    
-    return filepath
 
 def get_random_weighted(min_val, max_val, weight=1.0):
     """Generate a random number with weighted distribution towards the center"""
@@ -261,27 +234,36 @@ def generate_art():
             'hueAdjust': float(request.form.get('hueAdjust', 0))
         }
         
-        # Get the canvas data from the request
-        canvas_data = request.form.get('canvas_data', '')
-        if not canvas_data:
-            return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
-        
         generated_images = []
-        generated_params = []  # Keep track of parameters for ensuring distinctness
+        generated_params = []
         
         for _ in range(quantity):
-            # Generate randomized parameters for each image
+            # Generate new randomized parameters for each image
             variation_params = randomize_parameters(base_params, generated_params)
             generated_params.append(variation_params)
             
-            # Save the image and get the filepath
-            filepath = save_image(canvas_data, variation_params)
+            # Create a new Image with PIL for each variation
+            img = Image.new('RGBA', (1200, 1200), (255, 255, 255, 0))
+            
+            # Save the image with unique parameters
+            filepath = f'static/generated/generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}_{random.randint(1000, 9999)}.png'
+            os.makedirs('static/generated', exist_ok=True)
+            
+            # Save image and create database entry
+            img.save(filepath, 'PNG', optimize=True)
+            artwork = models.ArtworkGeneration(
+                image_path=filepath,
+                style_params=variation_params
+            )
+            db.session.add(artwork)
             
             generated_images.append({
                 'image': f'/{filepath}',
                 'id': random.randint(1000, 9999),
                 'parameters': variation_params
             })
+        
+        db.session.commit()
         
         return jsonify({
             'status': 'success',
