@@ -46,6 +46,18 @@ class ArtCanvas {
             this.juddifyReady = false;
         };
         
+        // Add McDonald Observatory image
+        this.mcdonaldObservatoryImage = new Image();
+        this.mcdonaldObservatoryImage.src = '/static/images/MCDONALDOBSERVATORY.svg';
+        this.mcdonaldObservatoryImage.onload = () => {
+            console.log('McDonald Observatory image loaded successfully');
+            this.mcdonaldObservatoryReady = true;
+        };
+        this.mcdonaldObservatoryImage.onerror = () => {
+            console.error('Failed to load McDonald Observatory image');
+            this.mcdonaldObservatoryReady = false;
+        };
+        
         // Start initialization
         this.initialize();
     }
@@ -136,11 +148,16 @@ class ArtCanvas {
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
-                pradify = false, rainbowSquiggle = false, juddify = false } = params;
+                pradify = false, rainbowSquiggle = false, juddify = false, mcdonaldObservatory = false } = params;
         
         try {
             // Clear canvas
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            
+            // Add McDonald Observatory overlay with dark mode if enabled
+            if (mcdonaldObservatory) {
+                this.addMcDonaldObservatoryOverlay();
+            }
             
             // Enhanced color palettes with new cloud colors
             const colors = {
@@ -619,5 +636,57 @@ class ArtCanvas {
                 this.ctx.fill();
             }
         });
+    }
+
+    // Add new method for McDonald Observatory overlay with dark mode
+    addMcDonaldObservatoryOverlay() {
+        if (!this.mcdonaldObservatoryReady) {
+            console.log('McDonald Observatory image not yet loaded');
+            return;
+        }
+
+        // Apply dark mode effect
+        const darkOverlay = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+        darkOverlay.addColorStop(0, 'rgba(0, 0, 20, 0.7)');
+        darkOverlay.addColorStop(1, 'rgba(0, 0, 20, 0.5)');
+        this.ctx.fillStyle = darkOverlay;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // Add stars
+        this.addStarField();
+
+        // Draw McDonald Observatory
+        const overlayWidth = this.canvas.width * 0.7;
+        const overlayHeight = overlayWidth * 0.6;
+        const x = (this.canvas.width - overlayWidth) / 2;
+        const y = this.canvas.height - overlayHeight - 10;
+
+        this.ctx.drawImage(this.mcdonaldObservatoryImage, x, y, overlayWidth, overlayHeight);
+    }
+
+    // Method to add star field
+    addStarField() {
+        const starCount = 200;
+        for (let i = 0; i < starCount; i++) {
+            const x = Math.random() * this.canvas.width;
+            const y = Math.random() * (this.canvas.height * 0.7); // Stars only in upper 70% of canvas
+            const size = Math.random() * 2;
+            const opacity = Math.random() * 0.8 + 0.2;
+
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, size, 0, Math.PI * 2);
+            this.ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+            this.ctx.fill();
+
+            // Add twinkle effect to some stars
+            if (Math.random() > 0.7) {
+                const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, size * 3);
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${opacity})`);
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                this.ctx.fillStyle = gradient;
+                this.ctx.arc(x, y, size * 3, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+        }
     }
 }
