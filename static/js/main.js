@@ -13,7 +13,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
-    const canvas = new ArtCanvas('previewCanvas');
+    let canvas;
+    try {
+        canvas = new ArtCanvas('previewCanvas');
+    } catch (e) {
+        console.error('Canvas initialization error:', e);
+    }
     
     // State for tracking selected images and history visibility
     let selectedImages = new Set();
@@ -35,7 +40,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 existingHistory.remove();
             }
 
-            // Add history section if there are previous artworks
             if (artworks.length > 0) {
                 // Create history section
                 const historySection = document.createElement('div');
@@ -49,13 +53,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    // Create image element for history item
                     const img = document.createElement('img');
                     img.src = artwork.image_path;
                     img.alt = `Generated on ${new Date(artwork.created_at).toLocaleDateString()}`;
                     img.className = 'img-fluid';
                     
-                    // Add checkbox for batch selection
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.className = 'image-select';
@@ -69,7 +71,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         updateExportOptions();
                     });
                     
-                    // Add download button
                     const downloadBtn = document.createElement('a');
                     downloadBtn.className = 'btn btn-sm btn-secondary mt-2';
                     downloadBtn.textContent = 'Download';
@@ -100,7 +101,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 historySection.appendChild(historyGallery);
                 historySection.appendChild(exportControls);
 
-                // Add toggle button before history section
                 const toggleContainer = document.createElement('div');
                 toggleContainer.className = 'text-center mb-3';
                 toggleContainer.innerHTML = `
@@ -111,7 +111,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.querySelector('main').appendChild(toggleContainer);
                 document.querySelector('main').appendChild(historySection);
 
-                // Add toggle functionality
                 const toggleBtn = document.getElementById('toggleHistory');
                 historySection.style.display = isHistoryVisible ? 'block' : 'none';
                 toggleBtn.textContent = isHistoryVisible ? 'Hide Previous Artwork' : 'Show Previous Artwork';
@@ -122,7 +121,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     toggleBtn.textContent = isHistoryVisible ? 'Hide Previous Artwork' : 'Show Previous Artwork';
                 });
                 
-                // Add batch export functionality for history
                 document.getElementById('historyBatchExportBtn').addEventListener('click', handleBatchExport);
             }
         } catch (error) {
@@ -181,17 +179,19 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Update preview on parameter change
     const updatePreview = () => {
-        canvas.updatePreview({
-            intensity: intensitySlider.value,
-            chaos: chaosSlider.value,
-            lineThickness: lineThicknessSlider.value,
-            vegetationDensity: vegetationDensitySlider.value,
-            mountainComplexity: mountainComplexitySlider.value,
-            textureGrain: textureGrainSlider.value,
-            colorIntensity: colorIntensitySlider.value,
-            hueAdjust: hueAdjustSlider.value,
-            colorTone: colorToneSelect.value
-        });
+        if (canvas) {
+            canvas.updatePreview({
+                intensity: intensitySlider.value,
+                chaos: chaosSlider.value,
+                lineThickness: lineThicknessSlider.value,
+                vegetationDensity: vegetationDensitySlider.value,
+                mountainComplexity: mountainComplexitySlider.value,
+                textureGrain: textureGrainSlider.value,
+                colorIntensity: colorIntensitySlider.value,
+                hueAdjust: hueAdjustSlider.value,
+                colorTone: colorToneSelect.value
+            });
+        }
 
         // Update value displays
         document.querySelectorAll('.control-group').forEach(group => {
@@ -245,11 +245,6 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
         
-        // Get the preview canvas data and append it to formData
-        const previewCanvas = document.getElementById('previewCanvas');
-        const canvasData = previewCanvas.toDataURL('image/png');
-        formData.append('canvas_data', canvasData);
-        
         try {
             const response = await fetch('/generate', {
                 method: 'POST',
@@ -267,20 +262,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
                     
-                    // Create canvas wrapper to ensure proper sizing
-                    const canvasWrapper = document.createElement('div');
-                    canvasWrapper.style.width = '100%';
-                    canvasWrapper.style.height = 'auto';
-                    canvasWrapper.style.position = 'relative';
-                    
-                    // Replace canvas-based display with direct image rendering
                     const imgElement = document.createElement('img');
                     imgElement.src = img.image;
                     imgElement.className = 'generated-canvas';
                     imgElement.width = 1200;
                     imgElement.height = 1200;
-                    canvasWrapper.appendChild(imgElement);
-                    div.appendChild(canvasWrapper);
+                    div.appendChild(imgElement);
                     
                     // Add controls (checkbox and download button)
                     const checkbox = document.createElement('input');
