@@ -12,7 +12,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const pradifyToggle = document.getElementById('pradifyToggle');
     const rainbowSquiggleToggle = document.getElementById('rainbowSquiggleToggle');
     const juddifyToggle = document.getElementById('juddifyToggle');
-    const mcdonaldObservatoryToggle = document.getElementById('mcdonaldObservatoryToggle');
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
@@ -192,8 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
             colorTone: colorToneSelect.value,
             pradify: pradifyToggle.checked,
             rainbowSquiggle: rainbowSquiggleToggle.checked,
-            juddify: juddifyToggle.checked,
-            mcdonaldObservatory: mcdonaldObservatoryToggle.checked
+            juddify: juddifyToggle.checked
         });
 
         // Update value displays
@@ -229,8 +227,7 @@ document.addEventListener('DOMContentLoaded', function() {
         colorToneSelect,
         pradifyToggle,
         rainbowSquiggleToggle,
-        juddifyToggle,
-        mcdonaldObservatoryToggle
+        juddifyToggle
     ].forEach(element => {
         element.addEventListener('change', updatePreview);
         element.addEventListener('input', updatePreview);
