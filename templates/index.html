@@ -87,7 +87,7 @@
                     <div class="col-md-6">
                         <div class="preview-container">
                             <label>Preview</label>
-                            <canvas id="previewCanvas" class="preview-canvas" width="800" height="800"></canvas>
+                            <canvas id="previewCanvas" class="preview-canvas"></canvas>
                         </div>
                     </div>
                 </div>
@@ -102,6 +102,6 @@
     </div>
     
     <script src="{{ url_for('static', filename='js/canvas.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
