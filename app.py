@@ -3,7 +3,7 @@ from flask import Flask, render_template, jsonify, request, send_file
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 import random
-from PIL import Image
+from PIL import Image, ImageEnhance
 import io
 import base64
 import json
@@ -48,18 +48,16 @@ def export_batch():
         
         if not image_paths:
             return jsonify({'status': 'error', 'message': 'No images selected'}), 400
-            
-        # Create a temporary ZIP file
+        
         zip_filename = f'desert_art_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.zip'
         zip_path = os.path.join('static/generated', zip_filename)
         
-        # Ensure the target resolution
         target_size = (1200, 1200)
         
         with zipfile.ZipFile(zip_path, 'w') as zipf:
             for idx, path in enumerate(image_paths):
                 if path.startswith('/'):
-                    path = path[1:]  # Remove leading slash
+                    path = path[1:]
                 
                 if os.path.exists(path):
                     with Image.open(path) as img:
@@ -101,17 +99,27 @@ def get_random_weighted(min_val, max_val, weight=1.0):
     weighted = (math.tanh((x - 0.5) * weight) + 1) / 2
     return min_val + (max_val - min_val) * weighted
 
-def ensure_distinct_parameters(existing_params, new_params, min_difference=0.2):
+def ensure_distinct_parameters(existing_params, new_params, min_difference=0.15):
     """Ensure the new parameters are sufficiently different from existing ones"""
     def calculate_difference(params1, params2):
         diff_sum = 0
-        count = 0
+        count = 0  # Initialized count variable
+        weights = {
+            'intensity': 1.5,
+            'chaos': 1.2,
+            'colorIntensity': 1.8,
+            'hueAdjust': 1.3,
+            'mountainComplexity': 1.4,
+            'vegetationDensity': 1.2
+        }
+        
         for key in params1:
             if key in params2 and isinstance(params1[key], (int, float)):
+                weight = weights.get(key, 1.0)
                 normalized_diff = abs(float(params1[key]) - float(params2[key])) / (
                     max(abs(float(params1[key])), abs(float(params2[key]))) + 0.0001
                 )
-                diff_sum += normalized_diff
+                diff_sum += normalized_diff * weight
                 count += 1
         return diff_sum / count if count > 0 else 0
 
@@ -138,61 +146,68 @@ def randomize_parameters(base_params, existing_params=[]):
     max_attempts = 20
     
     for attempt in range(max_attempts):
+        # Increased variation ranges for more diversity
         base_intensity = float(params['intensity'])
         params['intensity'] = get_random_weighted(
-            max(0.1, base_intensity - 0.2),
-            min(1.0, base_intensity + 0.2),
+            max(0.1, base_intensity - 0.3),
+            min(1.0, base_intensity + 0.3),
             weight=1.5
         )
         
         base_chaos = float(params['chaos'])
         params['chaos'] = get_random_weighted(
-            max(0.1, base_chaos - 0.3),
-            min(1.0, base_chaos + 0.3),
+            max(0.1, base_chaos - 0.4),
+            min(1.0, base_chaos + 0.4),
             weight=1.2
         )
         
         if 'lineThickness' in params:
             base_thickness = float(params['lineThickness'])
             params['lineThickness'] = get_random_weighted(
-                max(0.5, base_thickness - 0.4),
-                min(3.0, base_thickness + 0.4),
+                max(0.5, base_thickness - 0.5),
+                min(3.0, base_thickness + 0.5),
                 weight=2.0
             )
         
         if 'vegetationDensity' in params:
             base_density = float(params['vegetationDensity'])
             params['vegetationDensity'] = get_random_weighted(
-                max(0.2, base_density - 0.3),
-                min(2.0, base_density + 0.3),
+                max(0.2, base_density - 0.4),
+                min(2.0, base_density + 0.4),
                 weight=1.8
             )
         
         if 'mountainComplexity' in params:
             base_complexity = float(params['mountainComplexity'])
-            variation = random.randint(-2, 2)
+            variation = random.randint(-3, 3)  # Increased range
             params['mountainComplexity'] = max(3, min(12, base_complexity + variation))
+            # Add random mountain position offsets
+            params['mountainOffset'] = random.uniform(-0.2, 0.2)
         
         if 'textureGrain' in params:
             base_grain = float(params['textureGrain'])
             params['textureGrain'] = get_random_weighted(
-                max(0.2, base_grain - 0.25),
-                min(2.0, base_grain + 0.25),
+                max(0.2, base_grain - 0.35),
+                min(2.0, base_grain + 0.35),
                 weight=2.0
             )
         
         if 'colorIntensity' in params:
             base_color_intensity = float(params['colorIntensity'])
             params['colorIntensity'] = get_random_weighted(
-                max(0.5, base_color_intensity - 0.2),
-                min(1.5, base_color_intensity + 0.2),
+                max(0.5, base_color_intensity - 0.3),
+                min(1.5, base_color_intensity + 0.3),
                 weight=1.5
             )
         
         if 'hueAdjust' in params:
             base_hue = float(params['hueAdjust'])
-            hue_variation = get_random_weighted(-30, 30, weight=1.2)
+            hue_variation = get_random_weighted(-45, 45, weight=1.2)  # Increased range
             params['hueAdjust'] = (base_hue + hue_variation) % 360
+        
+        # Add cloud formation variations
+        params['cloudDensity'] = random.uniform(0.6, 1.4)
+        params['cloudPattern'] = random.randint(1, 4)
         
         if ensure_distinct_parameters(existing_params, params):
             return params
@@ -202,7 +217,7 @@ def randomize_parameters(base_params, existing_params=[]):
 @app.route('/generate', methods=['POST'])
 def generate_art():
     try:
-        quantity = int(request.form.get('quantity', 1))
+        quantity = min(int(request.form.get('quantity', 1)), 10)  # Limit to 10 images max
         base_params = {
             'intensity': float(request.form.get('intensity', 0.5)),
             'chaos': float(request.form.get('chaos', 0.5)),
@@ -215,46 +230,73 @@ def generate_art():
             'hueAdjust': float(request.form.get('hueAdjust', 0))
         }
         
-        # Get canvas data from the request
         canvas_data = request.form.get('canvas_data')
         if not canvas_data:
             raise ValueError("No canvas data provided")
-            
-        # Convert base64 canvas data to image
-        image_data = base64.b64decode(canvas_data.split(',')[1])
-        base_img = Image.open(io.BytesIO(image_data))
+        
+        try:
+            image_data = base64.b64decode(canvas_data.split(',')[1])
+            base_img = Image.open(io.BytesIO(image_data))
+        except Exception as e:
+            raise ValueError(f"Invalid canvas data: {str(e)}")
         
         generated_images = []
         generated_params = []
         
+        os.makedirs('static/generated', exist_ok=True)
+        
         for _ in range(quantity):
-            # Generate new randomized parameters for each image
-            variation_params = randomize_parameters(base_params, generated_params)
-            generated_params.append(variation_params)
-            
-            # Create a variation using the base image
-            variation_img = base_img.copy()
-            
-            # Save the image with unique parameters
-            filepath = f'static/generated/generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}_{random.randint(1000, 9999)}.png'
-            os.makedirs('static/generated', exist_ok=True)
-            
-            # Apply any parameter-based transformations here
-            # For now, we'll just save the variation
-            variation_img.save(filepath, 'PNG', optimize=True)
-            
-            # Create database entry
-            artwork = models.ArtworkGeneration(
-                image_path=filepath,
-                style_params=variation_params
-            )
-            db.session.add(artwork)
-            
-            generated_images.append({
-                'image': f'/{filepath}',
-                'id': random.randint(1000, 9999),
-                'parameters': variation_params
-            })
+            try:
+                variation_params = randomize_parameters(base_params, generated_params)
+                generated_params.append(variation_params)
+                
+                variation_img = base_img.copy()
+                
+                # Apply enhanced parameter-based transformations
+                if variation_params != base_params:
+                    # Color transformations with increased variation
+                    enhancer = ImageEnhance.Color(variation_img)
+                    variation_img = enhancer.enhance(variation_params['colorIntensity'] * 1.2)
+                    
+                    # Brightness/contrast adjustments with wider range
+                    brightness = ImageEnhance.Brightness(variation_img)
+                    variation_img = brightness.enhance(0.7 + (variation_params['intensity'] * 0.6))
+                    
+                    # Contrast enhancement for more dramatic effects
+                    contrast = ImageEnhance.Contrast(variation_img)
+                    variation_img = contrast.enhance(0.8 + (variation_params['chaos'] * 0.4))
+                    
+                    # Apply enhanced hue rotation
+                    if variation_params['hueAdjust'] != 0:
+                        variation_img = variation_img.convert('HSV')
+                        h, s, v = variation_img.split()
+                        h = h.point(lambda x: (x + variation_params['hueAdjust'] * 1.5) % 256)
+                        s = s.point(lambda x: min(255, x * (1 + variation_params['chaos'] * 0.3)))
+                        variation_img = Image.merge('HSV', (h, s, v)).convert('RGB')
+                
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                filepath = f'static/generated/generated_{timestamp}_{random.randint(1000, 9999)}.png'
+                
+                variation_img.save(filepath, 'PNG', optimize=True)
+                
+                artwork = models.ArtworkGeneration(
+                    image_path=filepath,
+                    style_params=variation_params
+                )
+                db.session.add(artwork)
+                
+                generated_images.append({
+                    'image': f'/{filepath}',
+                    'id': artwork.id,
+                    'parameters': variation_params
+                })
+                
+            except Exception as e:
+                print(f"Error generating variation {_+1}: {str(e)}")
+                continue
+        
+        if not generated_images:
+            raise ValueError("Failed to generate any valid images")
         
         db.session.commit()
         
@@ -262,7 +304,9 @@ def generate_art():
             'status': 'success',
             'images': generated_images
         })
+        
     except Exception as e:
+        db.session.rollback()
         return jsonify({
             'status': 'error',
             'message': str(e)
