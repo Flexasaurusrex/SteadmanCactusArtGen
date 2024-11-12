@@ -65,7 +65,7 @@ class ArtCanvas {
         // Calculate scaling factor based on DPI
         const scaleFactor = this.dpi / 72; // Standard DPI is 72, we want 144
         
-        // Make canvas responsive or use forced size for exports
+        // Update resize function
         const resize = () => {
             if (!this.canvas) return;
             
@@ -75,25 +75,25 @@ class ArtCanvas {
                 const scaledHeight = forceSize.height * scaleFactor;
                 this.canvas.width = scaledWidth;
                 this.canvas.height = scaledHeight;
-                // Set display size
                 this.canvas.style.width = `${forceSize.width}px`;
                 this.canvas.style.height = `${forceSize.height}px`;
             } else {
+                // For preview, maintain aspect ratio within container
                 const parent = this.canvas.parentElement;
                 if (parent) {
-                    // For preview, use parent size multiplied by scale factor
-                    const displayWidth = parent.clientWidth;
-                    const displayHeight = 400; // Fixed height for preview
+                    const containerWidth = parent.clientWidth;
+                    const containerHeight = parent.clientHeight;
+                    const size = Math.min(containerWidth, containerHeight);
                     
                     // Set canvas size (scaled up for higher DPI)
-                    this.canvas.width = displayWidth * scaleFactor;
-                    this.canvas.height = displayHeight * scaleFactor;
+                    this.canvas.width = size * scaleFactor;
+                    this.canvas.height = size * scaleFactor;
                     
                     // Set display size (original size)
-                    this.canvas.style.width = `${displayWidth}px`;
-                    this.canvas.style.height = `${displayHeight}px`;
+                    this.canvas.style.width = `${size}px`;
+                    this.canvas.style.height = `${size}px`;
                     
-                    // Scale the context to maintain correct drawing
+                    // Scale context
                     this.ctx.scale(scaleFactor, scaleFactor);
                 }
             }
