@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 import zipfile
 from werkzeug.utils import secure_filename
+import math
 
 class Base(DeclarativeBase):
     pass
@@ -126,45 +127,122 @@ def save_image(image_data, params):
     
     return filepath
 
-def randomize_parameters(base_params):
-    """Create a randomized variation of the input parameters within acceptable ranges"""
-    intensity_variation = 0.15  # ±15%
-    chaos_variation = 0.20     # ±20%
+def get_random_weighted(min_val, max_val, weight=1.0):
+    """Generate a random number with weighted distribution towards the center"""
+    # Use sigmoid-like function for more natural distribution
+    x = random.random()
+    weighted = (math.tanh((x - 0.5) * weight) + 1) / 2
+    return min_val + (max_val - min_val) * weighted
+
+def ensure_distinct_parameters(existing_params, new_params, min_difference=0.2):
+    """Ensure the new parameters are sufficiently different from existing ones"""
+    def calculate_difference(params1, params2):
+        diff_sum = 0
+        count = 0
+        for key in params1:
+            if key in params2 and isinstance(params1[key], (int, float)):
+                normalized_diff = abs(float(params1[key]) - float(params2[key])) / (
+                    max(abs(float(params1[key])), abs(float(params2[key]))) + 0.0001
+                )
+                diff_sum += normalized_diff
+                count += 1
+        return diff_sum / count if count > 0 else 0
+
+    max_attempts = 10
+    current_attempt = 0
     
-    # Create a copy of the base parameters
+    while current_attempt < max_attempts:
+        if not existing_params:  # If no existing parameters, accept new ones
+            return True
+        
+        # Calculate minimum difference from all existing parameter sets
+        min_diff = min(calculate_difference(existing_params[i], new_params) 
+                      for i in range(len(existing_params)))
+        
+        if min_diff >= min_difference:
+            return True
+            
+        current_attempt += 1
+        
+    return False
+
+def randomize_parameters(base_params, existing_params=[]):
+    """Create a randomized variation of the input parameters with enhanced variation"""
     params = base_params.copy()
+    max_attempts = 20  # Maximum attempts to generate distinct parameters
     
-    # Randomize intensity within ±15% of base value
-    base_intensity = float(params['intensity'])
-    intensity_delta = base_intensity * intensity_variation
-    params['intensity'] = max(0.1, min(1.0, base_intensity + random.uniform(-intensity_delta, intensity_delta)))
+    for attempt in range(max_attempts):
+        # Enhanced randomization for each parameter
+        # Intensity: Subtle variations with weighted distribution
+        base_intensity = float(params['intensity'])
+        params['intensity'] = get_random_weighted(
+            max(0.1, base_intensity - 0.2),
+            min(1.0, base_intensity + 0.2),
+            weight=1.5
+        )
+        
+        # Chaos: More dramatic variations allowed
+        base_chaos = float(params['chaos'])
+        params['chaos'] = get_random_weighted(
+            max(0.1, base_chaos - 0.3),
+            min(1.0, base_chaos + 0.3),
+            weight=1.2
+        )
+        
+        # Line thickness: Fine control with natural distribution
+        if 'lineThickness' in params:
+            base_thickness = float(params['lineThickness'])
+            params['lineThickness'] = get_random_weighted(
+                max(0.5, base_thickness - 0.4),
+                min(3.0, base_thickness + 0.4),
+                weight=2.0
+            )
+        
+        # Vegetation density: Balanced variations
+        if 'vegetationDensity' in params:
+            base_density = float(params['vegetationDensity'])
+            params['vegetationDensity'] = get_random_weighted(
+                max(0.2, base_density - 0.3),
+                min(2.0, base_density + 0.3),
+                weight=1.8
+            )
+        
+        # Mountain complexity: Integer-based variations
+        if 'mountainComplexity' in params:
+            base_complexity = float(params['mountainComplexity'])
+            variation = random.randint(-2, 2)
+            params['mountainComplexity'] = max(3, min(12, base_complexity + variation))
+        
+        # Texture grain: Subtle variations
+        if 'textureGrain' in params:
+            base_grain = float(params['textureGrain'])
+            params['textureGrain'] = get_random_weighted(
+                max(0.2, base_grain - 0.25),
+                min(2.0, base_grain + 0.25),
+                weight=2.0
+            )
+        
+        # Color intensity: Balanced variations
+        if 'colorIntensity' in params:
+            base_color_intensity = float(params['colorIntensity'])
+            params['colorIntensity'] = get_random_weighted(
+                max(0.5, base_color_intensity - 0.2),
+                min(1.5, base_color_intensity + 0.2),
+                weight=1.5
+            )
+        
+        # Hue adjustment: Full range variations with preference for subtle changes
+        if 'hueAdjust' in params:
+            base_hue = float(params['hueAdjust'])
+            hue_variation = get_random_weighted(-30, 30, weight=1.2)
+            params['hueAdjust'] = (base_hue + hue_variation) % 360
+        
+        # Check if these parameters are sufficiently different from existing ones
+        if ensure_distinct_parameters(existing_params, params):
+            return params
     
-    # Randomize chaos within ±20% of base value
-    base_chaos = float(params['chaos'])
-    chaos_delta = base_chaos * chaos_variation
-    params['chaos'] = max(0.1, min(1.0, base_chaos + random.uniform(-chaos_delta, chaos_delta)))
-    
-    # Randomize other parameters within reasonable ranges
-    if 'lineThickness' in params:
-        base_thickness = float(params['lineThickness'])
-        params['lineThickness'] = max(0.5, min(3.0, base_thickness + random.uniform(-0.2, 0.2)))
-    
-    if 'vegetationDensity' in params:
-        base_density = float(params['vegetationDensity'])
-        params['vegetationDensity'] = max(0.2, min(2.0, base_density + random.uniform(-0.1, 0.1)))
-    
-    if 'mountainComplexity' in params:
-        base_complexity = float(params['mountainComplexity'])
-        params['mountainComplexity'] = max(3, min(12, base_complexity + random.randint(-1, 1)))
-    
-    if 'textureGrain' in params:
-        base_grain = float(params['textureGrain'])
-        params['textureGrain'] = max(0.2, min(2.0, base_grain + random.uniform(-0.1, 0.1)))
-    
-    if 'colorIntensity' in params:
-        base_color_intensity = float(params['colorIntensity'])
-        params['colorIntensity'] = max(0.5, min(1.5, base_color_intensity + random.uniform(-0.1, 0.1)))
-    
+    # If we couldn't generate distinct parameters after max attempts,
+    # return the last generated set
     return params
 
 @app.route('/generate', methods=['POST'])
@@ -189,9 +267,12 @@ def generate_art():
             return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
         
         generated_images = []
+        generated_params = []  # Keep track of parameters for ensuring distinctness
+        
         for _ in range(quantity):
             # Generate randomized parameters for each image
-            variation_params = randomize_parameters(base_params)
+            variation_params = randomize_parameters(base_params, generated_params)
+            generated_params.append(variation_params)
             
             # Save the image and get the filepath
             filepath = save_image(canvas_data, variation_params)
