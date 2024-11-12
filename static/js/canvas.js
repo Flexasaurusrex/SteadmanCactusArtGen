@@ -2,27 +2,35 @@ class ArtCanvas {
     constructor(canvasId) {
         this.canvas = document.getElementById(canvasId);
         if (!this.canvas) {
-            throw new Error(`Canvas element with id ${canvasId} not found`);
+            console.error(`Canvas element with id ${canvasId} not found`);
+            return;
         }
-        const context = this.canvas.getContext('2d');
-        if (!context) {
-            throw new Error('Failed to get canvas context');
+        this.ctx = this.canvas.getContext('2d');
+        if (!this.ctx) {
+            console.error('Failed to get canvas context');
+            return;
         }
-        this.ctx = context;
         this.setupCanvas();
+        
+        // Initialize default values
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
     }
     
     setupCanvas(forceSize = null) {
-        // Make canvas responsive or use forced size for exports
         const resize = () => {
             if (forceSize) {
                 this.canvas.width = forceSize.width;
                 this.canvas.height = forceSize.height;
             } else {
                 const parent = this.canvas.parentElement;
-                this.canvas.width = parent.clientWidth;
-                this.canvas.height = 400;
+                if (parent) {
+                    this.canvas.width = parent.clientWidth;
+                    this.canvas.height = 400;
+                }
             }
+            this.width = this.canvas.width;
+            this.height = this.canvas.height;
         };
         
         window.addEventListener('resize', resize);
@@ -30,11 +38,16 @@ class ArtCanvas {
     }
     
     updatePreview(params) {
+        if (!this.ctx || !this.canvas) {
+            console.error('Canvas or context not initialized');
+            return;
+        }
+
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0 } = params;
         
         // Clear canvas
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.clearRect(0, 0, this.width, this.height);
         
         // Enhanced color palettes with new cloud colors
         const colors = {
@@ -144,17 +157,17 @@ class ArtCanvas {
         const accentColors = colors.slice(4); // New accent colors for gradients
         
         // Create gradient for cloud background
-        const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height * 0.4);
+        const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.height * 0.4);
         skyGradient.addColorStop(0, `${accentColors[0]}40`);
         skyGradient.addColorStop(1, `${baseColor}10`);
         
         // Apply sky gradient
         this.ctx.fillStyle = skyGradient;
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height * 0.4);
+        this.ctx.fillRect(0, 0, this.width, this.height * 0.4);
 
         for (let i = 0; i < cloudCount; i++) {
-            const centerX = (this.canvas.width * (i + 0.5)) / cloudCount + (Math.random() - 0.5) * 100 * chaos;
-            const centerY = this.canvas.height * (0.1 + Math.random() * 0.2);
+            const centerX = (this.width * (i + 0.5)) / cloudCount + (Math.random() - 0.5) * 100 * chaos;
+            const centerY = this.height * (0.1 + Math.random() * 0.2);
             const cloudSize = (50 + Math.random() * 70) * intensity;
             
             // Create swirling pattern using Bezier curves
@@ -237,8 +250,8 @@ class ArtCanvas {
     }
 
     drawSun(colors, intensity, chaos) {
-        const centerX = this.canvas.width * 0.7;
-        const centerY = this.canvas.height * 0.2;
+        const centerX = this.width * 0.7;
+        const centerY = this.height * 0.2;
         const radius = 40 + (intensity * 20);
 
         // Draw main sun circle
@@ -264,16 +277,16 @@ class ArtCanvas {
 
     drawBuildings(colors, intensity, chaos) {
         const buildingCount = 3 + Math.floor(chaos * 4);
-        const baseHeight = this.canvas.height * 0.4;
+        const baseHeight = this.height * 0.4;
         
         for (let i = 0; i < buildingCount; i++) {
-            const x = (this.canvas.width * (i + 1)) / (buildingCount + 1);
+            const x = (this.width * (i + 1)) / (buildingCount + 1);
             const width = 30 + (Math.random() * 20);
             const height = baseHeight * (0.5 + (Math.random() * 0.5 * intensity));
             
             // Draw main building shape
             this.ctx.beginPath();
-            this.ctx.rect(x - width/2, this.canvas.height - height, width, height);
+            this.ctx.rect(x - width/2, this.height - height, width, height);
             this.ctx.fillStyle = colors[1];
             this.ctx.fill();
 
@@ -281,8 +294,8 @@ class ArtCanvas {
             if (chaos > 0.3) {
                 for (let j = 0; j < 3; j++) {
                     this.ctx.beginPath();
-                    this.ctx.moveTo(x - width/2 + (Math.random() * width), this.canvas.height - height);
-                    this.ctx.lineTo(x - width/2 + (Math.random() * width), this.canvas.height);
+                    this.ctx.moveTo(x - width/2 + (Math.random() * width), this.height - height);
+                    this.ctx.lineTo(x - width/2 + (Math.random() * width), this.height);
                     this.ctx.strokeStyle = colors[0];
                     this.ctx.lineWidth = 1;
                     this.ctx.stroke();
@@ -374,12 +387,9 @@ class ArtCanvas {
     
     drawDesertLandscape(colors, intensity, chaos, lineThickness = 1, vegetationDensity = 1,
                        mountainComplexity = 5, textureGrain = 1) {
-        const width = this.canvas.width;
-        const height = this.canvas.height;
-        
         // Background
         this.ctx.fillStyle = colors[2];
-        this.ctx.fillRect(0, 0, width, height);
+        this.ctx.fillRect(0, 0, this.width, this.height);
 
         // Draw clouds first (new)
         this.drawClouds(colors, intensity, chaos);
@@ -390,15 +400,15 @@ class ArtCanvas {
         // Generate random desert shapes (mountains)
         for (let i = 0; i < mountainComplexity; i++) {
             this.ctx.beginPath();
-            this.ctx.moveTo(Math.random() * width, height);
+            this.ctx.moveTo(Math.random() * this.width, this.height);
             
             // Create jagged mountain-like shapes
             let points = [];
             const pointCount = 5 + Math.floor(chaos * 5); // Vary complexity with chaos
             for (let j = 0; j < pointCount; j++) {
                 points.push({
-                    x: (width * j) / (pointCount - 1) + (Math.random() - 0.5) * 100 * chaos,
-                    y: height - (Math.random() * height * 0.6 * intensity)
+                    x: (this.width * j) / (pointCount - 1) + (Math.random() - 0.5) * 100 * chaos,
+                    y: this.height - (Math.random() * this.height * 0.6 * intensity)
                 });
             }
             
@@ -407,7 +417,7 @@ class ArtCanvas {
                 this.ctx.lineTo(points[j].x, points[j].y);
             }
             
-            this.ctx.lineTo(width, height);
+            this.ctx.lineTo(this.width, this.height);
             this.ctx.closePath();
             
             this.ctx.fillStyle = colors[Math.floor(Math.random() * 2)];
@@ -426,8 +436,8 @@ class ArtCanvas {
         // Add cacti in foreground with vegetation density control
         const cactiCount = Math.floor((8 + Math.floor(chaos * 15)) * vegetationDensity);
         for (let i = 0; i < cactiCount; i++) {
-            const x = Math.random() * width;
-            const y = height - 10;
+            const x = Math.random() * this.width;
+            const y = this.height - 10;
             const type = Math.random() > 0.2 ? 'saguaro' : 'barrel';
             this.drawCactus(x, y, type, colors, intensity, chaos);
         }

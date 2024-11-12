@@ -145,49 +145,40 @@ def save_image(image_data, params):
 
 def randomize_parameters(base_params):
     """Create a randomized variation of the input parameters within acceptable ranges"""
-    intensity_variation = random.uniform(0.2, 0.3)  # 20-30% variation
-    chaos_variation = random.uniform(0.25, 0.35)    # 25-35% variation
-    
     params = base_params.copy()
     
-    # Enhanced randomization for intensity
-    base_intensity = float(params['intensity'])
-    intensity_delta = base_intensity * intensity_variation
-    params['intensity'] = max(0.1, min(1.0, base_intensity + random.uniform(-intensity_delta, intensity_delta)))
+    # Add more randomization to ensure unique variations
+    params['intensity'] = max(0.1, min(1.0, float(params['intensity']) * random.uniform(0.7, 1.3)))
+    params['chaos'] = max(0.1, min(1.0, float(params['chaos']) * random.uniform(0.7, 1.3)))
     
-    # Enhanced randomization for chaos
-    base_chaos = float(params['chaos'])
-    chaos_delta = base_chaos * chaos_variation
-    params['chaos'] = max(0.1, min(1.0, base_chaos + random.uniform(-chaos_delta, chaos_delta)))
-    
-    # Enhanced parameter randomization with multiplicative variations
-    if 'lineThickness' in params:
-        base_thickness = float(params['lineThickness'])
-        params['lineThickness'] = max(0.5, min(3.0, base_thickness * random.uniform(0.7, 1.3)))
-    
-    if 'vegetationDensity' in params:
-        base_density = float(params['vegetationDensity'])
-        params['vegetationDensity'] = max(0.2, min(2.0, base_density * random.uniform(0.6, 1.4)))
-    
+    # Randomize mountain positions and complexity
     if 'mountainComplexity' in params:
         base_complexity = float(params['mountainComplexity'])
-        variation = random.randint(-3, 3)
-        if random.random() < 0.4:  # 40% chance of bigger variation
-            variation *= 2
-        params['mountainComplexity'] = max(3, min(12, base_complexity + variation))
+        params['mountainComplexity'] = max(3, min(12, base_complexity + random.randint(-2, 2)))
     
-    if 'textureGrain' in params:
-        base_grain = float(params['textureGrain'])
-        params['textureGrain'] = max(0.2, min(2.0, base_grain * random.uniform(0.6, 1.4)))
+    # Add random offsets to vegetation
+    if 'vegetationDensity' in params:
+        base_density = float(params['vegetationDensity'])
+        params['vegetationDensity'] = max(0.2, min(2.0, base_density * random.uniform(0.8, 1.2)))
     
+    # Randomize color variations
     if 'colorIntensity' in params:
-        base_color_intensity = float(params['colorIntensity'])
-        params['colorIntensity'] = max(0.5, min(1.5, base_color_intensity * random.uniform(0.8, 1.2)))
+        base_intensity = float(params['colorIntensity'])
+        params['colorIntensity'] = max(0.5, min(1.5, base_intensity * random.uniform(0.9, 1.1)))
     
     if 'hueAdjust' in params:
         base_hue = float(params['hueAdjust'])
-        hue_variation = random.uniform(-30, 30)  # Increased range for more variety
-        params['hueAdjust'] = (base_hue + hue_variation) % 360
+        params['hueAdjust'] = (base_hue + random.uniform(-20, 20)) % 360
+        
+    # Randomize line thickness
+    if 'lineThickness' in params:
+        base_thickness = float(params['lineThickness'])
+        params['lineThickness'] = max(0.5, min(3.0, base_thickness * random.uniform(0.8, 1.2)))
+    
+    # Randomize texture grain
+    if 'textureGrain' in params:
+        base_grain = float(params['textureGrain'])
+        params['textureGrain'] = max(0.2, min(2.0, base_grain * random.uniform(0.8, 1.2)))
     
     return params
 

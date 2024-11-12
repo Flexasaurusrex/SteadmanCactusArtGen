@@ -180,17 +180,21 @@ document.addEventListener('DOMContentLoaded', function() {
     // Update preview on parameter change
     const updatePreview = () => {
         if (canvas) {
-            canvas.updatePreview({
-                intensity: intensitySlider.value,
-                chaos: chaosSlider.value,
-                lineThickness: lineThicknessSlider.value,
-                vegetationDensity: vegetationDensitySlider.value,
-                mountainComplexity: mountainComplexitySlider.value,
-                textureGrain: textureGrainSlider.value,
-                colorIntensity: colorIntensitySlider.value,
-                hueAdjust: hueAdjustSlider.value,
-                colorTone: colorToneSelect.value
-            });
+            try {
+                canvas.updatePreview({
+                    intensity: intensitySlider.value,
+                    chaos: chaosSlider.value,
+                    lineThickness: lineThicknessSlider.value,
+                    vegetationDensity: vegetationDensitySlider.value,
+                    mountainComplexity: mountainComplexitySlider.value,
+                    textureGrain: textureGrainSlider.value,
+                    colorIntensity: colorIntensitySlider.value,
+                    hueAdjust: hueAdjustSlider.value,
+                    colorTone: colorToneSelect.value
+                });
+            } catch (e) {
+                console.error('Error updating preview:', e);
+            }
         }
 
         // Update value displays
@@ -230,34 +234,37 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     generateBtn.addEventListener('click', async function() {
-        generateBtn.disabled = true;
-        generateBtn.textContent = 'Generating...';
-        
-        const formData = new FormData();
-        formData.append('quantity', quantityInput.value);
-        formData.append('intensity', intensitySlider.value);
-        formData.append('chaos', chaosSlider.value);
-        formData.append('color_tone', colorToneSelect.value);
-        formData.append('lineThickness', lineThicknessSlider.value);
-        formData.append('vegetationDensity', vegetationDensitySlider.value);
-        formData.append('mountainComplexity', mountainComplexitySlider.value);
-        formData.append('textureGrain', textureGrainSlider.value);
-        formData.append('colorIntensity', colorIntensitySlider.value);
-        formData.append('hueAdjust', hueAdjustSlider.value);
-        
         try {
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            
+            // Clear existing gallery before new generation
+            gallery.innerHTML = '';
+            
+            const formData = new FormData();
+            formData.append('quantity', quantityInput.value);
+            formData.append('intensity', intensitySlider.value);
+            formData.append('chaos', chaosSlider.value);
+            formData.append('color_tone', colorToneSelect.value);
+            formData.append('lineThickness', lineThicknessSlider.value);
+            formData.append('vegetationDensity', vegetationDensitySlider.value);
+            formData.append('mountainComplexity', mountainComplexitySlider.value);
+            formData.append('textureGrain', textureGrainSlider.value);
+            formData.append('colorIntensity', colorIntensitySlider.value);
+            formData.append('hueAdjust', hueAdjustSlider.value);
+            
             const response = await fetch('/generate', {
                 method: 'POST',
                 body: formData
             });
             
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
             const data = await response.json();
             
             if (data.status === 'success') {
-                // Clear existing gallery
-                gallery.innerHTML = '';
-                
-                // Add new images with their unique parameters
                 data.images.forEach(img => {
                     const div = document.createElement('div');
                     div.className = 'gallery-item';
@@ -265,11 +272,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     const imgElement = document.createElement('img');
                     imgElement.src = img.image;
                     imgElement.className = 'generated-canvas';
-                    imgElement.width = 1200;
-                    imgElement.height = 1200;
                     div.appendChild(imgElement);
                     
-                    // Add controls (checkbox and download button)
+                    const controls = document.createElement('div');
+                    controls.className = 'image-controls';
+                    
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.className = 'image-select';
@@ -289,36 +296,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     downloadBtn.href = img.image;
                     downloadBtn.download = `desert-art-${img.id}.png`;
                     
-                    const controls = document.createElement('div');
-                    controls.className = 'image-controls';
                     controls.appendChild(checkbox);
                     controls.appendChild(downloadBtn);
                     div.appendChild(controls);
                     gallery.appendChild(div);
                 });
                 
-                // Add export controls if not already present
-                if (!document.querySelector('.export-controls')) {
-                    const exportControls = document.createElement('div');
-                    exportControls.className = 'export-controls mt-3';
-                    exportControls.innerHTML = `
-                        <select id="exportFormat" class="form-select" style="width: auto; display: inline-block; margin-right: 10px;">
-                            <option value="png">PNG</option>
-                            <option value="jpg">JPG</option>
-                        </select>
-                        <button id="batchExportBtn" class="btn btn-primary" disabled>Export Selected</button>
-                    `;
-                    gallery.appendChild(exportControls);
-                    
-                    // Add batch export functionality
-                    document.getElementById('batchExportBtn').addEventListener('click', handleBatchExport);
-                }
-                
-                // Reload history after generating new images
-                loadHistory();
+                // Reload history after successful generation
+                await loadHistory();
+            } else {
+                throw new Error(data.message || 'Generation failed');
             }
         } catch (error) {
             console.error('Error:', error);
+            alert('Error generating images. Please try again.');
         } finally {
             generateBtn.disabled = false;
             generateBtn.textContent = 'Generate Art';
