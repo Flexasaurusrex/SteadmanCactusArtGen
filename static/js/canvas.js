@@ -8,6 +8,7 @@ class ArtCanvas {
         this.maxAttempts = 3;
         this.pradifyReady = false;
         this.rainbowSquiggleReady = false;
+        this.juddifyReady = false;
         
         // Initialize Prada image
         this.pradaImage = new Image();
@@ -31,6 +32,18 @@ class ArtCanvas {
         this.rainbowSquiggleImage.onerror = () => {
             console.error('Failed to load Rainbow Squiggle');
             this.rainbowSquiggleReady = false;
+        };
+
+        // Initialize Judd image
+        this.juddImage = new Image();
+        this.juddImage.src = '/static/images/JUDD.svg';
+        this.juddImage.onload = () => {
+            console.log('Judd image loaded successfully');
+            this.juddifyReady = true;
+        };
+        this.juddImage.onerror = () => {
+            console.error('Failed to load Judd image');
+            this.juddifyReady = false;
         };
         
         // Start initialization
@@ -123,7 +136,7 @@ class ArtCanvas {
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
-                pradify = false, rainbowSquiggle = false } = params;
+                pradify = false, rainbowSquiggle = false, juddify = false } = params;
         
         try {
             // Clear canvas
@@ -153,12 +166,17 @@ class ArtCanvas {
                 parseFloat(lineThickness), parseFloat(vegetationDensity),
                 parseInt(mountainComplexity), parseFloat(textureGrain));
 
-            // Add Rainbow Squiggle if enabled (before PRADA to ensure it's behind)
+            // Add Rainbow Squiggle if enabled (before other overlays)
             if (rainbowSquiggle) {
                 this.addRainbowSquiggle();
             }
 
-            // Add PRADA overlay if enabled
+            // Add JUDD overlay if enabled
+            if (juddify) {
+                this.addJuddOverlay();
+            }
+
+            // Add PRADA overlay if enabled (last to ensure it's on top)
             if (pradify) {
                 this.addPradaOverlay();
             }
@@ -196,6 +214,21 @@ class ArtCanvas {
         const y = this.canvas.height - overlayHeight - 10;  // 10px padding from bottom
 
         this.ctx.drawImage(this.pradaImage, x, y, overlayWidth, overlayHeight);
+    }
+
+    addJuddOverlay() {
+        if (!this.juddifyReady) {
+            console.log('Judd image not yet loaded');
+            return;
+        }
+        
+        // Calculate dimensions to maintain aspect ratio and fit in middle of canvas
+        const overlayWidth = this.canvas.width * 0.5;  // 50% of canvas width
+        const overlayHeight = overlayWidth;  // Keep square aspect ratio
+        const x = (this.canvas.width - overlayWidth) / 2;  // Center horizontally
+        const y = (this.canvas.height - overlayHeight) / 2;  // Center vertically
+
+        this.ctx.drawImage(this.juddImage, x, y, overlayWidth, overlayHeight);
     }
 
     adjustColorHue(color, hueAdjust) {
