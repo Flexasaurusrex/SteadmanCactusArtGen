@@ -15,8 +15,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize canvas preview
     const canvas = new ArtCanvas('previewCanvas');
     
-    // State for tracking selected images
+    // State for tracking selected images and history visibility
     let selectedImages = new Set();
+    let isHistoryVisible = false;
     
     // Load history on page load
     const loadHistory = async () => {
@@ -26,6 +27,13 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Add history section if there are previous artworks
             if (artworks.length > 0) {
+                // Remove existing history section if present
+                const existingHistory = document.querySelector('.history-section');
+                if (existingHistory) {
+                    existingHistory.remove();
+                }
+
+                // Create history section
                 const historySection = document.createElement('div');
                 historySection.className = 'history-section mt-5';
                 historySection.innerHTML = '<h3>Previously Generated Art</h3>';
@@ -74,71 +82,97 @@ document.addEventListener('DOMContentLoaded', function() {
                     historyGallery.appendChild(div);
                 });
                 
-                // Add export controls
+                // Add export controls for history section
                 const exportControls = document.createElement('div');
                 exportControls.className = 'export-controls mt-3';
                 exportControls.innerHTML = `
-                    <select id="exportFormat" class="form-select" style="width: auto; display: inline-block; margin-right: 10px;">
+                    <select id="historyExportFormat" class="form-select" style="width: auto; display: inline-block; margin-right: 10px;">
                         <option value="png">PNG</option>
                         <option value="jpg">JPG</option>
                     </select>
-                    <button id="batchExportBtn" class="btn btn-primary" disabled>Export Selected</button>
+                    <button id="historyBatchExportBtn" class="btn btn-primary" disabled>Export Selected</button>
                 `;
                 
                 historySection.appendChild(historyGallery);
                 historySection.appendChild(exportControls);
+
+                // Add toggle button before history section
+                const toggleContainer = document.createElement('div');
+                toggleContainer.className = 'text-center mb-3';
+                toggleContainer.innerHTML = `
+                    <button id="toggleHistory" class="btn btn-secondary">
+                        Show Previous Artwork
+                    </button>
+                `;
+                document.querySelector('main').appendChild(toggleContainer);
                 document.querySelector('main').appendChild(historySection);
-                
-                // Add batch export functionality
-                document.getElementById('batchExportBtn').addEventListener('click', async () => {
-                    const format = document.getElementById('exportFormat').value;
-                    const selectedPaths = Array.from(selectedImages);
-                    
-                    if (selectedPaths.length === 0) {
-                        alert('Please select images to export');
-                        return;
-                    }
-                    
-                    try {
-                        const response = await fetch('/export-batch', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                image_paths: selectedPaths,
-                                format: format
-                            })
-                        });
-                        
-                        const data = await response.json();
-                        if (data.status === 'success') {
-                            const link = document.createElement('a');
-                            link.href = data.download_url;
-                            link.download = '';
-                            document.body.appendChild(link);
-                            link.click();
-                            document.body.removeChild(link);
-                        } else {
-                            alert('Error exporting images: ' + data.message);
-                        }
-                    } catch (error) {
-                        console.error('Error:', error);
-                        alert('Error exporting images. Please try again.');
-                    }
+
+                // Add toggle functionality
+                const toggleBtn = document.getElementById('toggleHistory');
+                historySection.style.display = isHistoryVisible ? 'block' : 'none';
+                toggleBtn.textContent = isHistoryVisible ? 'Hide Previous Artwork' : 'Show Previous Artwork';
+
+                toggleBtn.addEventListener('click', () => {
+                    isHistoryVisible = !isHistoryVisible;
+                    historySection.style.display = isHistoryVisible ? 'block' : 'none';
+                    toggleBtn.textContent = isHistoryVisible ? 'Hide Previous Artwork' : 'Show Previous Artwork';
                 });
+                
+                // Add batch export functionality for history
+                document.getElementById('historyBatchExportBtn').addEventListener('click', handleBatchExport);
             }
         } catch (error) {
             console.error('Error loading history:', error);
         }
     };
     
+    // Function to handle batch export
+    const handleBatchExport = async () => {
+        const format = document.querySelector('.export-controls:not([style*="none"]) #exportFormat, #historyExportFormat').value;
+        const selectedPaths = Array.from(selectedImages);
+        
+        if (selectedPaths.length === 0) {
+            alert('Please select images to export');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/export-batch', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    image_paths: selectedPaths,
+                    format: format
+                })
+            });
+            
+            const data = await response.json();
+            if (data.status === 'success') {
+                const link = document.createElement('a');
+                link.href = data.download_url;
+                link.download = '';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                alert('Error exporting images: ' + data.message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error exporting images. Please try again.');
+        }
+    };
+    
     // Function to update export button state
     const updateExportOptions = () => {
-        const exportBtn = document.getElementById('batchExportBtn');
-        if (exportBtn) {
-            exportBtn.disabled = selectedImages.size === 0;
-        }
+        const exportBtns = document.querySelectorAll('#batchExportBtn, #historyBatchExportBtn');
+        exportBtns.forEach(btn => {
+            if (btn) {
+                btn.disabled = selectedImages.size === 0;
+            }
+        });
     };
     
     // Update preview on parameter change
@@ -246,7 +280,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Add canvas to wrapper
                     canvasWrapper.appendChild(generatedCanvas);
                     div.appendChild(canvasWrapper);
-                    gallery.appendChild(div);
                     
                     // Now that canvas is in DOM, initialize ArtCanvas with error handling
                     try {
@@ -270,11 +303,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     } catch (error) {
                         console.error('Error initializing canvas:', error);
                         // Fallback to image display if canvas fails
-                        const img = document.createElement('img');
-                        img.src = img.image;
-                        img.className = 'generated-canvas';
+                        const imgElement = document.createElement('img');
+                        imgElement.src = img.image;
+                        imgElement.className = 'generated-canvas';
                         canvasWrapper.innerHTML = '';
-                        canvasWrapper.appendChild(img);
+                        canvasWrapper.appendChild(imgElement);
                     }
                     
                     // Add controls (checkbox and download button)
@@ -302,6 +335,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     controls.appendChild(checkbox);
                     controls.appendChild(downloadBtn);
                     div.appendChild(controls);
+                    gallery.appendChild(div);
                 });
                 
                 // Add export controls if not already present
@@ -318,53 +352,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     gallery.appendChild(exportControls);
                     
                     // Add batch export functionality
-                    document.getElementById('batchExportBtn').addEventListener('click', async () => {
-                        const format = document.getElementById('exportFormat').value;
-                        const selectedPaths = Array.from(selectedImages);
-                        
-                        if (selectedPaths.length === 0) {
-                            alert('Please select images to export');
-                            return;
-                        }
-                        
-                        try {
-                            const response = await fetch('/export-batch', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify({
-                                    image_paths: selectedPaths,
-                                    format: format
-                                })
-                            });
-                            
-                            const data = await response.json();
-                            if (data.status === 'success') {
-                                const link = document.createElement('a');
-                                link.href = data.download_url;
-                                link.download = '';
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                            } else {
-                                alert('Error exporting images: ' + data.message);
-                            }
-                        } catch (error) {
-                            console.error('Error:', error);
-                            alert('Error exporting images. Please try again.');
-                        }
-                    });
+                    document.getElementById('batchExportBtn').addEventListener('click', handleBatchExport);
                 }
                 
                 // Reload history after generating new images
                 loadHistory();
-            } else {
-                alert('Error generating images. Please try again.');
             }
         } catch (error) {
             console.error('Error:', error);
-            alert('Error generating images. Please try again.');
         } finally {
             generateBtn.disabled = false;
             generateBtn.textContent = 'Generate Art';
