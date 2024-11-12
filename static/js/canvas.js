@@ -222,8 +222,9 @@ class ArtCanvas {
             return;
         }
         
-        const overlayWidth = this.canvas.width * 0.5;  // 50% of canvas width
-        const overlayHeight = overlayWidth;  // Keep square aspect ratio
+        // Adjust size to maintain proper proportions for dome image
+        const overlayWidth = this.canvas.width * 0.6;  // Increased to 60% for better visibility
+        const overlayHeight = overlayWidth * 0.5;  // Adjusted for dome aspect ratio
         const x = (this.canvas.width - overlayWidth) / 2;  // Center horizontally
         const y = this.canvas.height - overlayHeight;  // Position at bottom
         
