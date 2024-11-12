@@ -15,12 +15,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize canvas preview
     const canvas = new ArtCanvas('previewCanvas');
-    const glitchBtn = document.getElementById('glitchBtn');
     
     // State for tracking selected images and history visibility
     let selectedImages = new Set();
     let isHistoryVisible = false;
-    let isGlitching = false;
     
     // Load history on page load
     const loadHistory = async () => {
@@ -339,23 +337,6 @@ document.addEventListener('DOMContentLoaded', function() {
             generateBtn.disabled = false;
             generateBtn.textContent = 'Generate Art';
         }
-    });
-
-    // Add glitch button functionality
-    glitchBtn.addEventListener('click', () => {
-        if (isGlitching) return; // Prevent multiple simultaneous glitch effects
-        
-        isGlitching = true;
-        glitchBtn.classList.add('glitching');
-        
-        // Apply glitch effect
-        canvas.applyGlitchEffect();
-        
-        // Reset after a short delay
-        setTimeout(() => {
-            isGlitching = false;
-            glitchBtn.classList.remove('glitching');
-        }, 300);
     });
     
     // Initial preview update and history load

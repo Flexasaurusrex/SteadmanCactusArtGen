@@ -107,28 +107,66 @@ class ArtCanvas {
         window.removeEventListener('resize', resize); // Remove any existing listener
         window.addEventListener('resize', resize);
     }
-
+    
     updatePreview(params) {
+        // Ensure canvas is initialized
         if (!this.initialized || !this.ctx || !this.canvas) {
             console.error('Canvas not properly initialized');
+            // Try to reinitialize
+            if (this.initializationAttempts < this.maxAttempts) {
+                this.initialize();
+                // Return early, will retry on next update
+                return;
+            }
             return;
         }
 
-        // Clear canvas
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
+                mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
+                pradify = false, rainbowSquiggle = false } = params;
+        
+        try {
+            // Clear canvas
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            
+            // Enhanced color palettes with new cloud colors
+            const colors = {
+                desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
+                sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
+                night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225', '#B0C4DE'],
+                morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
+                storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
+            };
+            
+            const selectedColors = colors[colorTone] || colors.desert;
+            
+            // Adjust color intensity and hue
+            const adjustedColors = selectedColors.map(color => 
+                this.adjustColorHue(
+                    this.adjustColorIntensity(color, colorIntensity),
+                    hueAdjust
+                )
+            );
+            
+            // Create abstract desert landscape with all parameters
+            this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
+                parseFloat(lineThickness), parseFloat(vegetationDensity),
+                parseInt(mountainComplexity), parseFloat(textureGrain));
 
-        // Draw desert landscape based on parameters
-        this.drawDesertLandscape(params);
+            // Add Rainbow Squiggle if enabled (before PRADA to ensure it's behind)
+            if (rainbowSquiggle) {
+                this.addRainbowSquiggle();
+            }
 
-        // Add overlays if enabled
-        if (params.pradify && this.pradifyReady) {
-            this.addPradaOverlay();
-        }
-        if (params.rainbowSquiggle && this.rainbowSquiggleReady) {
-            this.addRainbowSquiggle();
+            // Add PRADA overlay if enabled
+            if (pradify) {
+                this.addPradaOverlay();
+            }
+        } catch (error) {
+            console.error('Error updating preview:', error);
         }
     }
-    
+
     addRainbowSquiggle() {
         if (!this.rainbowSquiggleReady) {
             console.log('Rainbow Squiggle not yet loaded');
@@ -160,151 +198,6 @@ class ArtCanvas {
         this.ctx.drawImage(this.pradaImage, x, y, overlayWidth, overlayHeight);
     }
 
-    applyGlitchEffect() {
-        if (!this.initialized || !this.ctx || !this.canvas) {
-            console.error('Canvas not properly initialized');
-            return;
-        }
-
-        // Get the current canvas data
-        const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
-        const data = imageData.data;
-        
-        // Parameters for glitch effect
-        const intensity = 0.1 + Math.random() * 0.3; // Random intensity between 0.1 and 0.4
-        const sliceCount = 5 + Math.floor(Math.random() * 10); // Random number of slices
-        const maxOffset = Math.floor(this.canvas.width * 0.1); // Maximum pixel offset
-        
-        // Create temporary canvas for manipulation
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = this.canvas.width;
-        tempCanvas.height = this.canvas.height;
-        const tempCtx = tempCanvas.getContext('2d');
-        tempCtx.putImageData(imageData, 0, 0);
-        
-        // Clear original canvas
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // Apply glitch effect
-        for (let i = 0; i < sliceCount; i++) {
-            // Define random slice
-            const sliceY = Math.random() * this.canvas.height;
-            const sliceHeight = Math.random() * (this.canvas.height / 4); // Max height is 1/4 of canvas
-            const offsetX = (Math.random() - 0.5) * maxOffset;
-            
-            // Draw slice with offset
-            this.ctx.drawImage(
-                tempCanvas,
-                0, sliceY, this.canvas.width, sliceHeight, // Source rectangle
-                offsetX, sliceY, this.canvas.width, sliceHeight // Destination rectangle
-            );
-            
-            // Random color channel shift
-            if (Math.random() < intensity) {
-                const shiftCtx = this.ctx.getImageData(0, sliceY, this.canvas.width, sliceHeight);
-                const shiftData = shiftCtx.data;
-                
-                for (let j = 0; j < shiftData.length; j += 4) {
-                    // Randomly shift RGB channels
-                    const shift = Math.floor(Math.random() * 30) - 15;
-                    shiftData[j] = Math.min(255, Math.max(0, shiftData[j] + shift)); // Red
-                    shiftData[j + 1] = Math.min(255, Math.max(0, shiftData[j + 1] - shift)); // Green
-                    shiftData[j + 2] = Math.min(255, Math.max(0, shiftData[j + 2] + shift)); // Blue
-                }
-                
-                this.ctx.putImageData(shiftCtx, offsetX, sliceY);
-            }
-        }
-        
-        // Add scan lines effect
-        const scanLineCount = 50;
-        const scanLineHeight = this.canvas.height / scanLineCount;
-        this.ctx.globalAlpha = 0.1;
-        for (let i = 0; i < scanLineCount; i++) {
-            if (i % 2 === 0) {
-                this.ctx.fillStyle = '#000';
-                this.ctx.fillRect(0, i * scanLineHeight, this.canvas.width, scanLineHeight);
-            }
-        }
-        this.ctx.globalAlpha = 1.0;
-        
-        // Add chromatic aberration
-        const aberrationOffset = 3;
-        const rgbData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
-        const rgbDataCopy = new ImageData(new Uint8ClampedArray(rgbData.data), this.canvas.width);
-        
-        for (let y = 0; y < this.canvas.height; y++) {
-            for (let x = 0; x < this.canvas.width; x++) {
-                const i = (y * this.canvas.width + x) * 4;
-                
-                // Shift red channel left
-                if (x > aberrationOffset) {
-                    rgbData.data[i] = rgbDataCopy.data[i - aberrationOffset * 4];
-                }
-                
-                // Shift blue channel right
-                if (x < this.canvas.width - aberrationOffset) {
-                    rgbData.data[i + 2] = rgbDataCopy.data[i + aberrationOffset * 4 + 2];
-                }
-            }
-        }
-        
-        this.ctx.putImageData(rgbData, 0, 0);
-    }
-
-    // Drawing methods for desert landscape
-    drawDesertLandscape(params) {
-        const { intensity, chaos, colorTone = 'desert', lineThickness = 1, vegetationDensity = 1, 
-                mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0 } = params;
-
-        // Enhanced color palettes
-        const colors = {
-            desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
-            sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
-            night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225', '#B0C4DE'],
-            morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
-            storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
-        };
-
-        const selectedColors = colors[colorTone] || colors.desert;
-        
-        // Adjust colors based on parameters
-        const adjustedColors = selectedColors.map(color => 
-            this.adjustColorHue(
-                this.adjustColorIntensity(color, colorIntensity),
-                hueAdjust
-            )
-        );
-
-        // Draw background
-        this.ctx.fillStyle = adjustedColors[2];
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-        // Draw clouds
-        this.drawClouds(adjustedColors, intensity, chaos);
-        
-        // Draw sun
-        this.drawSun(adjustedColors, intensity, chaos);
-        
-        // Draw mountains
-        for (let i = 0; i < mountainComplexity; i++) {
-            this.drawMountain(adjustedColors, intensity, chaos, lineThickness, textureGrain);
-        }
-        
-        // Draw buildings
-        this.drawBuildings(adjustedColors, intensity, chaos);
-        
-        // Draw cacti
-        const cactiCount = Math.floor((8 + Math.floor(chaos * 15)) * vegetationDensity);
-        for (let i = 0; i < cactiCount; i++) {
-            const x = Math.random() * this.canvas.width;
-            const y = this.canvas.height - 10;
-            const type = Math.random() > 0.2 ? 'saguaro' : 'barrel';
-            this.drawCactus(x, y, type, adjustedColors, intensity, chaos);
-        }
-    }
-
-    // Color adjustment methods
     adjustColorHue(color, hueAdjust) {
         if (hueAdjust === 0) return color;
         
@@ -338,19 +231,19 @@ class ArtCanvas {
         h /= 360;
         
         // Convert back to RGB
-        const hue2rgb = (p, q, t) => {
-            if (t < 0) t += 1;
-            if (t > 1) t -= 1;
-            if (t < 1/6) return p + (q - p) * 6 * t;
-            if (t < 1/2) return q;
-            if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-            return p;
-        };
-
         let r1, g1, b1;
         if (s === 0) {
             r1 = g1 = b1 = l;
         } else {
+            const hue2rgb = (p, q, t) => {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1/6) return p + (q - p) * 6 * t;
+                if (t < 1/2) return q;
+                if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                return p;
+            };
+            
             const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
             const p = 2 * l - q;
             
@@ -382,103 +275,316 @@ class ArtCanvas {
         return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
     }
 
-    // Drawing methods for landscape elements
     drawClouds(colors, intensity, chaos) {
-        // Cloud implementation...
         const cloudCount = Math.floor(4 + chaos * 5);
+        const baseColor = colors[2]; // Light base color
+        const accentColors = colors.slice(4); // New accent colors for gradients
+        
+        // Create gradient for cloud background
+        const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height * 0.4);
+        skyGradient.addColorStop(0, `${accentColors[0]}40`);
+        skyGradient.addColorStop(1, `${baseColor}10`);
+        
+        // Apply sky gradient
+        this.ctx.fillStyle = skyGradient;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height * 0.4);
+
         for (let i = 0; i < cloudCount; i++) {
-            const x = Math.random() * this.canvas.width;
-            const y = Math.random() * this.canvas.height * 0.3;
-            const size = (30 + Math.random() * 50) * intensity;
+            const centerX = (this.canvas.width * (i + 0.5)) / cloudCount + (Math.random() - 0.5) * 100 * chaos;
+            const centerY = this.canvas.height * (0.1 + Math.random() * 0.2);
+            const cloudSize = (50 + Math.random() * 70) * intensity;
             
-            this.ctx.beginPath();
-            this.ctx.arc(x, y, size, 0, Math.PI * 2);
-            this.ctx.fillStyle = colors[2] + '80';
-            this.ctx.fill();
+            // Create swirling pattern using Bezier curves
+            const segmentCount = 8 + Math.floor(chaos * 8);
+            const rotationAngle = Math.PI * 2 * Math.random() * chaos;
+            
+            for (let j = 0; j < segmentCount; j++) {
+                const angle = (Math.PI * 2 * j) / segmentCount + rotationAngle;
+                const nextAngle = (Math.PI * 2 * (j + 1)) / segmentCount + rotationAngle;
+                
+                // Control points for Bezier curve
+                const radius = cloudSize * (0.7 + Math.random() * 0.5);
+                const cp1Radius = radius * (0.8 + Math.random() * 0.4);
+                const cp2Radius = radius * (0.8 + Math.random() * 0.4);
+                
+                const x1 = centerX + Math.cos(angle) * radius;
+                const y1 = centerY + Math.sin(angle) * radius * 0.5;
+                const x2 = centerX + Math.cos(nextAngle) * radius;
+                const y2 = centerY + Math.sin(nextAngle) * radius * 0.5;
+                
+                const cp1x = centerX + Math.cos(angle + Math.PI/6) * cp1Radius;
+                const cp1y = centerY + Math.sin(angle + Math.PI/6) * cp1Radius * 0.5;
+                const cp2x = centerX + Math.cos(nextAngle - Math.PI/6) * cp2Radius;
+                const cp2y = centerY + Math.sin(nextAngle - Math.PI/6) * cp2Radius * 0.5;
+                
+                // Create gradient for each cloud segment
+                const cloudGradient = this.ctx.createRadialGradient(
+                    centerX, centerY, 0,
+                    centerX, centerY, radius
+                );
+                
+                const cloudColor = accentColors[j % accentColors.length] || baseColor;
+                cloudGradient.addColorStop(0, `${cloudColor}E6`); // 90% opacity
+                cloudGradient.addColorStop(0.5, `${cloudColor}99`); // 60% opacity
+                cloudGradient.addColorStop(1, `${cloudColor}40`); // 25% opacity
+                
+                // Draw swirling cloud segment
+                this.ctx.beginPath();
+                this.ctx.moveTo(x1, y1);
+                this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+                this.ctx.lineTo(centerX, centerY);
+                this.ctx.closePath();
+                
+                this.ctx.fillStyle = cloudGradient;
+                this.ctx.fill();
+                
+                // Add Steadman-style ink effects
+                if (chaos > 0.4) {
+                    const inkPoints = [
+                        {x: x1, y: y1},
+                        {x: cp1x, y: cp1y},
+                        {x: cp2x, y: cp2y},
+                        {x: x2, y: y2}
+                    ];
+                    
+                    inkPoints.forEach(point => {
+                        if (Math.random() > 0.5) {
+                            const splatCount = 3 + Math.floor(Math.random() * 5);
+                            for (let k = 0; k < splatCount; k++) {
+                                const splatterRadius = Math.random() * 3 * chaos;
+                                const offsetX = (Math.random() - 0.5) * 20 * chaos;
+                                const offsetY = (Math.random() - 0.5) * 20 * chaos;
+                                
+                                this.ctx.beginPath();
+                                this.ctx.arc(
+                                    point.x + offsetX,
+                                    point.y + offsetY,
+                                    splatterRadius,
+                                    0,
+                                    Math.PI * 2
+                                );
+                                this.ctx.fillStyle = `${colors[0]}80`;
+                                this.ctx.fill();
+                            }
+                        }
+                    });
+                }
+            }
         }
     }
 
     drawSun(colors, intensity, chaos) {
-        const x = this.canvas.width * 0.8;
-        const y = this.canvas.height * 0.2;
-        const size = (30 + Math.random() * 20) * intensity;
-        
+        const centerX = this.canvas.width * 0.7;
+        const centerY = this.canvas.height * 0.2;
+        const radius = 40 + (intensity * 20);
+
+        // Draw main sun circle
         this.ctx.beginPath();
-        this.ctx.arc(x, y, size, 0, Math.PI * 2);
+        this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         this.ctx.fillStyle = colors[0];
         this.ctx.fill();
-    }
 
-    drawMountain(colors, intensity, chaos, lineThickness, textureGrain) {
-        const points = [];
-        const pointCount = 5 + Math.floor(chaos * 5);
-        
-        for (let i = 0; i < pointCount; i++) {
-            points.push({
-                x: (this.canvas.width * i) / (pointCount - 1),
-                y: this.canvas.height - Math.random() * this.canvas.height * 0.6 * intensity
-            });
-        }
-        
-        this.ctx.beginPath();
-        this.ctx.moveTo(points[0].x, this.canvas.height);
-        points.forEach(point => this.ctx.lineTo(point.x, point.y));
-        this.ctx.lineTo(points[points.length - 1].x, this.canvas.height);
-        this.ctx.closePath();
-        
-        this.ctx.fillStyle = colors[Math.floor(Math.random() * 2)];
-        this.ctx.fill();
-        
-        // Add texture
-        if (textureGrain > 0) {
-            const grainCount = Math.floor(50 * textureGrain);
-            for (let i = 0; i < grainCount; i++) {
-                const x = Math.random() * this.canvas.width;
-                const y = Math.random() * this.canvas.height;
-                this.ctx.beginPath();
-                this.ctx.arc(x, y, Math.random() * 2 * textureGrain, 0, Math.PI * 2);
-                this.ctx.fillStyle = colors[0] + '40';
-                this.ctx.fill();
-            }
+        // Add Steadman-style ink splatters around sun
+        const splatCount = 15 + (chaos * 20);
+        for (let i = 0; i < splatCount; i++) {
+            const angle = (Math.PI * 2 * i) / splatCount;
+            const distance = radius + (Math.random() * 30 * chaos);
+            const x = centerX + Math.cos(angle) * distance;
+            const y = centerY + Math.sin(angle) * distance;
+            
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, Math.random() * 3, 0, Math.PI * 2);
+            this.ctx.fillStyle = colors[0];
+            this.ctx.fill();
         }
     }
 
     drawBuildings(colors, intensity, chaos) {
-        const buildingCount = Math.floor(3 + chaos * 4);
+        const buildingCount = 3 + Math.floor(chaos * 4);
+        const baseHeight = this.canvas.height * 0.4;
         
         for (let i = 0; i < buildingCount; i++) {
             const x = (this.canvas.width * (i + 1)) / (buildingCount + 1);
-            const width = 30 + Math.random() * 20;
-            const height = this.canvas.height * (0.2 + Math.random() * 0.3) * intensity;
+            const width = 30 + (Math.random() * 20);
+            const height = baseHeight * (0.5 + (Math.random() * 0.5 * intensity));
             
+            // Draw main building shape
+            this.ctx.beginPath();
+            this.ctx.rect(x - width/2, this.canvas.height - height, width, height);
             this.ctx.fillStyle = colors[1];
-            this.ctx.fillRect(x - width/2, this.canvas.height - height, width, height);
+            this.ctx.fill();
+
+            // Add Steadman-style lines
+            if (chaos > 0.3) {
+                for (let j = 0; j < 3; j++) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x - width/2 + (Math.random() * width), this.canvas.height - height);
+                    this.ctx.lineTo(x - width/2 + (Math.random() * width), this.canvas.height);
+                    this.ctx.strokeStyle = colors[0];
+                    this.ctx.lineWidth = 1;
+                    this.ctx.stroke();
+                }
+            }
         }
     }
 
-    drawCactus(x, y, type, colors, intensity, chaos) {
-        const height = (50 + Math.random() * 100) * intensity;
-        const width = height * 0.2;
+    drawSpikes(x, y, length, angle, color) {
+        const spikeLength = length * (0.5 + Math.random() * 0.5);
+        const spikeAngle = angle + (Math.random() - 0.5) * Math.PI / 4;
         
-        this.ctx.fillStyle = colors[4];
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, y);
+        this.ctx.lineTo(
+            x + Math.cos(spikeAngle) * spikeLength,
+            y + Math.sin(spikeAngle) * spikeLength
+        );
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = 1;
+        this.ctx.stroke();
+    }
+
+    drawCactus(x, y, type, colors, intensity, chaos) {
+        const height = 100 + (Math.random() * 100 * intensity);
+        const trunkWidth = 10;  // Increased trunk thickness
+        
         if (type === 'saguaro') {
-            // Draw main trunk
-            this.ctx.fillRect(x - width/2, y - height, width, height);
-            
-            // Add arms
-            const armCount = Math.floor(1 + chaos * 3);
-            for (let i = 0; i < armCount; i++) {
-                const armHeight = height * 0.4;
-                const armY = y - height * (0.4 + Math.random() * 0.4);
-                const armX = x + (Math.random() > 0.5 ? width : -width);
-                
-                this.ctx.fillRect(armX - width/2, armY, width, armHeight);
-            }
-        } else {
-            // Barrel cactus
+            // Main trunk with green color
+            const cactusGreen = colors[colors.length - 1];  // Use the last color (green)
             this.ctx.beginPath();
-            this.ctx.ellipse(x, y - height/2, width, height/2, 0, 0, Math.PI * 2);
+            this.ctx.rect(x - trunkWidth, y - height, trunkWidth * 2, height);
+            this.ctx.fillStyle = cactusGreen;
             this.ctx.fill();
+
+            // 2-3 arms on each side
+            const armCount = 2 + Math.floor(Math.random() * 2);  // 2-3 arms
+            for (let side = -1; side <= 1; side += 2) {  // Left and right sides
+                for (let i = 0; i < armCount; i++) {
+                    const armHeight = height * (0.4 + Math.random() * 0.3);
+                    const armY = y - height * (0.5 + Math.random() * 0.3);
+                    const armAngle = (Math.PI / 6) * (Math.random() * 0.5 + 0.75) * side;
+                    
+                    // Draw arm
+                    this.ctx.save();
+                    this.ctx.translate(x, armY);
+                    this.ctx.rotate(armAngle);
+                    this.ctx.beginPath();
+                    this.ctx.rect(-trunkWidth, 0, trunkWidth * 2, armHeight);
+                    this.ctx.fillStyle = cactusGreen;
+                    this.ctx.fill();
+                    
+                    // Add spikes to arm
+                    const spikeCount = 10 + Math.floor(chaos * 20);
+                    for (let j = 0; j < spikeCount; j++) {
+                        const spikeY = (armHeight * j) / spikeCount;
+                        this.drawSpikes(-trunkWidth, spikeY, 8, Math.PI + armAngle, colors[0]);
+                        this.drawSpikes(trunkWidth, spikeY, 8, armAngle, colors[0]);
+                    }
+                    
+                    this.ctx.restore();
+                }
+            }
+
+            // Add spikes to main trunk
+            const trunkSpikeCount = 20 + Math.floor(chaos * 30);
+            for (let i = 0; i < trunkSpikeCount; i++) {
+                const spikeY = y - height + (height * i) / trunkSpikeCount;
+                this.drawSpikes(x - trunkWidth, spikeY, 8, Math.PI, colors[0]);
+                this.drawSpikes(x + trunkWidth, spikeY, 8, 0, colors[0]);
+            }
+        } else { // barrel cactus
+            const barrelWidth = 20 + (Math.random() * 10);
+            this.ctx.beginPath();
+            this.ctx.ellipse(x, y - height/2, barrelWidth, height/2, 0, 0, Math.PI * 2);
+            this.ctx.fillStyle = colors[colors.length - 1];  // Use green color
+            this.ctx.fill();
+
+            // Add spikes to barrel cactus
+            const barrelSpikeCount = 15 + Math.floor(chaos * 20);
+            for (let i = 0; i < barrelSpikeCount; i++) {
+                const angle = (Math.PI * 2 * i) / barrelSpikeCount;
+                const spikeX = x + Math.cos(angle) * barrelWidth;
+                const spikeY = y - height/2 + Math.sin(angle) * height/2;
+                this.drawSpikes(spikeX, spikeY, 6, angle, colors[0]);
+            }
         }
+    }
+    
+    drawDesertLandscape(colors, intensity, chaos, lineThickness = 1, vegetationDensity = 1,
+                       mountainComplexity = 5, textureGrain = 1) {
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+        
+        // Background
+        this.ctx.fillStyle = colors[2];
+        this.ctx.fillRect(0, 0, width, height);
+
+        // Draw clouds first (new)
+        this.drawClouds(colors, intensity, chaos);
+        
+        // Draw sun
+        this.drawSun(colors, intensity, chaos);
+        
+        // Generate random desert shapes (mountains)
+        for (let i = 0; i < mountainComplexity; i++) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(Math.random() * width, height);
+            
+            // Create jagged mountain-like shapes
+            let points = [];
+            const pointCount = 5 + Math.floor(chaos * 5); // Vary complexity with chaos
+            for (let j = 0; j < pointCount; j++) {
+                points.push({
+                    x: (width * j) / (pointCount - 1) + (Math.random() - 0.5) * 100 * chaos,
+                    y: height - (Math.random() * height * 0.6 * intensity)
+                });
+            }
+            
+            this.ctx.lineTo(points[0].x, points[0].y);
+            for (let j = 1; j < points.length; j++) {
+                this.ctx.lineTo(points[j].x, points[j].y);
+            }
+            
+            this.ctx.lineTo(width, height);
+            this.ctx.closePath();
+            
+            this.ctx.fillStyle = colors[Math.floor(Math.random() * 2)];
+            this.ctx.fill();
+            
+            // Add Steadman-style ink effects with adjusted line thickness
+            if (chaos > 0.3) {
+                this.ctx.lineWidth = lineThickness;
+                this.addInkSplatters(points, colors[0], textureGrain);
+            }
+        }
+
+        // Add buildings in middle distance
+        this.drawBuildings(colors, intensity, chaos);
+
+        // Add cacti in foreground with vegetation density control
+        const cactiCount = Math.floor((8 + Math.floor(chaos * 15)) * vegetationDensity);
+        for (let i = 0; i < cactiCount; i++) {
+            const x = Math.random() * width;
+            const y = height - 10;
+            const type = Math.random() > 0.2 ? 'saguaro' : 'barrel';
+            this.drawCactus(x, y, type, colors, intensity, chaos);
+        }
+    }
+    
+    addInkSplatters(points, color, textureGrain = 1) {
+        points.forEach(point => {
+            const splatCount = Math.floor((Math.random() * 5 + 3) * textureGrain);
+            for (let i = 0; i < splatCount; i++) {
+                this.ctx.beginPath();
+                this.ctx.arc(
+                    point.x + (Math.random() - 0.5) * 30,
+                    point.y + (Math.random() - 0.5) * 30,
+                    Math.random() * 3 * textureGrain,
+                    0,
+                    Math.PI * 2
+                );
+                this.ctx.fillStyle = color;
+                this.ctx.fill();
+            }
+        });
     }
 }
