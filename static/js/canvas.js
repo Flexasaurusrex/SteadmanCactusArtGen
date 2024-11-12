@@ -222,12 +222,11 @@ class ArtCanvas {
             return;
         }
         
-        // Calculate dimensions to maintain aspect ratio and fit in middle of canvas
         const overlayWidth = this.canvas.width * 0.5;  // 50% of canvas width
         const overlayHeight = overlayWidth;  // Keep square aspect ratio
         const x = (this.canvas.width - overlayWidth) / 2;  // Center horizontally
-        const y = (this.canvas.height - overlayHeight) / 2;  // Center vertically
-
+        const y = this.canvas.height - overlayHeight;  // Position at bottom
+        
         this.ctx.drawImage(this.juddImage, x, y, overlayWidth, overlayHeight);
     }
 
