@@ -6,6 +6,7 @@ class ArtCanvas {
         this.initialized = false;
         this.initializationAttempts = 0;
         this.maxAttempts = 3;
+        this.dpi = 144; // Set DPI to 144
         
         // Start initialization
         this.initialize();
@@ -41,7 +42,7 @@ class ArtCanvas {
             // Clear canvas initially
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
             
-            console.log('Canvas initialized successfully');
+            console.log('Canvas initialized successfully at 144 DPI');
         } catch (error) {
             console.error('Canvas initialization error:', error);
             // Retry initialization
@@ -58,18 +59,42 @@ class ArtCanvas {
             return;
         }
         
+        // Get device pixel ratio
+        const dpr = window.devicePixelRatio || 1;
+        
+        // Calculate scaling factor based on DPI
+        const scaleFactor = this.dpi / 72; // Standard DPI is 72, we want 144
+        
         // Make canvas responsive or use forced size for exports
         const resize = () => {
             if (!this.canvas) return;
             
             if (forceSize) {
-                this.canvas.width = forceSize.width;
-                this.canvas.height = forceSize.height;
+                // For exports, use the forced size multiplied by scale factor
+                const scaledWidth = forceSize.width * scaleFactor;
+                const scaledHeight = forceSize.height * scaleFactor;
+                this.canvas.width = scaledWidth;
+                this.canvas.height = scaledHeight;
+                // Set display size
+                this.canvas.style.width = `${forceSize.width}px`;
+                this.canvas.style.height = `${forceSize.height}px`;
             } else {
                 const parent = this.canvas.parentElement;
                 if (parent) {
-                    this.canvas.width = parent.clientWidth;
-                    this.canvas.height = 400;
+                    // For preview, use parent size multiplied by scale factor
+                    const displayWidth = parent.clientWidth;
+                    const displayHeight = 400; // Fixed height for preview
+                    
+                    // Set canvas size (scaled up for higher DPI)
+                    this.canvas.width = displayWidth * scaleFactor;
+                    this.canvas.height = displayHeight * scaleFactor;
+                    
+                    // Set display size (original size)
+                    this.canvas.style.width = `${displayWidth}px`;
+                    this.canvas.style.height = `${displayHeight}px`;
+                    
+                    // Scale the context to maintain correct drawing
+                    this.ctx.scale(scaleFactor, scaleFactor);
                 }
             }
         };

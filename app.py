@@ -110,13 +110,21 @@ def save_image(image_data, params):
     filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
     filepath = f'static/generated/{filename}'
     
-    # Decode and save image at 1200x1200 resolution
+    # Decode and save image at 144 DPI (2400x2400 resolution for 144 DPI at same size)
     img_data = base64.b64decode(image_data.split(',')[1])
     with Image.open(io.BytesIO(img_data)) as img:
-        # Resize to 1200x1200 if not already at that size
-        if img.size != (1200, 1200):
-            img = img.resize((1200, 1200), Image.Resampling.LANCZOS)
-        img.save(filepath, 'PNG', optimize=True)
+        # Calculate new dimensions for 144 DPI (2x the original 72 DPI)
+        target_size = (2400, 2400)  # Doubled from 1200x1200
+        
+        # Resize to target size if not already at that size
+        if img.size != target_size:
+            img = img.resize(target_size, Image.Resampling.LANCZOS)
+        
+        # Set DPI metadata
+        img.info['dpi'] = (144, 144)
+        
+        # Save with high quality and DPI information
+        img.save(filepath, 'PNG', optimize=True, dpi=(144, 144))
     
     # Save to database
     artwork = ArtworkGeneration(
