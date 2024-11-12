@@ -152,23 +152,10 @@ class ArtCanvas {
                 pradify = false, rainbowSquiggle = false, juddify = false, mcdonaldObservatory = false } = params;
         
         try {
-            // Clear canvas
+            // Clear canvas first
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-            // If McDonald Observatory mode is active, apply dark mode effect
-            if (mcdonaldObservatory) {
-                // Create dark overlay with reduced opacity
-                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-                
-                // Add stars effect across entire canvas
-                this.addStarsEffect();
-                
-                // Add observatory image at bottom
-                this.addMcDonaldObservatoryOverlay();
-            }
-            
-            // Enhanced color palettes with new cloud colors
+            // Base colors setup
             const colors = {
                 desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
                 sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
@@ -176,33 +163,44 @@ class ArtCanvas {
                 morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
                 storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
             };
-            
+
+            // If McDonald Observatory mode is active, apply dark mode and stars first
+            if (mcdonaldObservatory) {
+                // Create dark overlay
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Add stars effect
+                this.addStarsEffect();
+            }
+
+            // Continue with normal desert landscape drawing
             const selectedColors = colors[colorTone] || colors.desert;
-            
-            // Adjust color intensity and hue
             const adjustedColors = selectedColors.map(color => 
                 this.adjustColorHue(
                     this.adjustColorIntensity(color, colorIntensity),
                     hueAdjust
                 )
             );
-            
-            // Create abstract desert landscape with all parameters
+
+            // Draw the desert landscape
             this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
                 parseFloat(lineThickness), parseFloat(vegetationDensity),
                 parseInt(mountainComplexity), parseFloat(textureGrain));
 
-            // Add Rainbow Squiggle if enabled (before other overlays)
+            // Add overlays in correct order
             if (rainbowSquiggle) {
                 this.addRainbowSquiggle();
             }
 
-            // Add JUDD overlay if enabled
             if (juddify) {
                 this.addJuddOverlay();
             }
 
-            // Add PRADA overlay if enabled (last to ensure it's on top)
+            if (mcdonaldObservatory) {
+                this.addMcDonaldObservatoryOverlay();
+            }
+
             if (pradify) {
                 this.addPradaOverlay();
             }
@@ -212,13 +210,12 @@ class ArtCanvas {
     }
 
     addStarsEffect() {
-        // Add more stars with varying sizes
-        const numberOfStars = 300; // Increased from 100
+        const numberOfStars = 400; // Increased number of stars
         for (let i = 0; i < numberOfStars; i++) {
             const x = Math.random() * this.canvas.width;
-            const y = Math.random() * this.canvas.height; // Cover entire canvas
-            const radius = Math.random() * 1.5 + 0.5; // Varying sizes 0.5 to 2
-            const opacity = Math.random() * 0.5 + 0.5; // Brighter stars (0.5 to 1.0)
+            const y = Math.random() * this.canvas.height;
+            const radius = Math.random() * 2 + 0.5; // Larger stars
+            const opacity = Math.random() * 0.7 + 0.3; // More visible stars
 
             this.ctx.beginPath();
             this.ctx.arc(x, y, radius, 0, Math.PI * 2);
