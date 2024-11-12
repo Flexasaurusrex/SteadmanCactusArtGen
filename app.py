@@ -62,17 +62,13 @@ def export_batch():
                     path = path[1:]  # Remove leading slash
                 
                 if os.path.exists(path):
-                    # Open and resize the image to 1200x1200 if needed
                     with Image.open(path) as img:
-                        # Resize if not already at target size
                         if img.size != target_size:
                             img = img.resize(target_size, Image.Resampling.LANCZOS)
                         
-                        # Convert to RGB if PNG and exporting as JPG
                         if export_format.lower() == 'jpg' and img.mode in ('RGBA', 'LA'):
                             img = img.convert('RGB')
                         
-                        # Save to bytes with high quality
                         img_byte_arr = io.BytesIO()
                         save_kwargs = {}
                         if export_format.lower() == 'jpg':
@@ -85,7 +81,6 @@ def export_batch():
                         img.save(img_byte_arr, **save_kwargs)
                         img_byte_arr.seek(0)
                         
-                        # Add to ZIP with new format extension
                         base_name = os.path.splitext(os.path.basename(path))[0]
                         zipf.writestr(f'{base_name}.{export_format.lower()}', img_byte_arr.getvalue())
         
@@ -102,7 +97,6 @@ def export_batch():
 
 def get_random_weighted(min_val, max_val, weight=1.0):
     """Generate a random number with weighted distribution towards the center"""
-    # Use sigmoid-like function for more natural distribution
     x = random.random()
     weighted = (math.tanh((x - 0.5) * weight) + 1) / 2
     return min_val + (max_val - min_val) * weighted
@@ -125,10 +119,9 @@ def ensure_distinct_parameters(existing_params, new_params, min_difference=0.2):
     current_attempt = 0
     
     while current_attempt < max_attempts:
-        if not existing_params:  # If no existing parameters, accept new ones
+        if not existing_params:
             return True
         
-        # Calculate minimum difference from all existing parameter sets
         min_diff = min(calculate_difference(existing_params[i], new_params) 
                       for i in range(len(existing_params)))
         
@@ -142,11 +135,9 @@ def ensure_distinct_parameters(existing_params, new_params, min_difference=0.2):
 def randomize_parameters(base_params, existing_params=[]):
     """Create a randomized variation of the input parameters with enhanced variation"""
     params = base_params.copy()
-    max_attempts = 20  # Maximum attempts to generate distinct parameters
+    max_attempts = 20
     
     for attempt in range(max_attempts):
-        # Enhanced randomization for each parameter
-        # Intensity: Subtle variations with weighted distribution
         base_intensity = float(params['intensity'])
         params['intensity'] = get_random_weighted(
             max(0.1, base_intensity - 0.2),
@@ -154,7 +145,6 @@ def randomize_parameters(base_params, existing_params=[]):
             weight=1.5
         )
         
-        # Chaos: More dramatic variations allowed
         base_chaos = float(params['chaos'])
         params['chaos'] = get_random_weighted(
             max(0.1, base_chaos - 0.3),
@@ -162,7 +152,6 @@ def randomize_parameters(base_params, existing_params=[]):
             weight=1.2
         )
         
-        # Line thickness: Fine control with natural distribution
         if 'lineThickness' in params:
             base_thickness = float(params['lineThickness'])
             params['lineThickness'] = get_random_weighted(
@@ -171,7 +160,6 @@ def randomize_parameters(base_params, existing_params=[]):
                 weight=2.0
             )
         
-        # Vegetation density: Balanced variations
         if 'vegetationDensity' in params:
             base_density = float(params['vegetationDensity'])
             params['vegetationDensity'] = get_random_weighted(
@@ -180,13 +168,11 @@ def randomize_parameters(base_params, existing_params=[]):
                 weight=1.8
             )
         
-        # Mountain complexity: Integer-based variations
         if 'mountainComplexity' in params:
             base_complexity = float(params['mountainComplexity'])
             variation = random.randint(-2, 2)
             params['mountainComplexity'] = max(3, min(12, base_complexity + variation))
         
-        # Texture grain: Subtle variations
         if 'textureGrain' in params:
             base_grain = float(params['textureGrain'])
             params['textureGrain'] = get_random_weighted(
@@ -195,7 +181,6 @@ def randomize_parameters(base_params, existing_params=[]):
                 weight=2.0
             )
         
-        # Color intensity: Balanced variations
         if 'colorIntensity' in params:
             base_color_intensity = float(params['colorIntensity'])
             params['colorIntensity'] = get_random_weighted(
@@ -204,18 +189,14 @@ def randomize_parameters(base_params, existing_params=[]):
                 weight=1.5
             )
         
-        # Hue adjustment: Full range variations with preference for subtle changes
         if 'hueAdjust' in params:
             base_hue = float(params['hueAdjust'])
             hue_variation = get_random_weighted(-30, 30, weight=1.2)
             params['hueAdjust'] = (base_hue + hue_variation) % 360
         
-        # Check if these parameters are sufficiently different from existing ones
         if ensure_distinct_parameters(existing_params, params):
             return params
     
-    # If we couldn't generate distinct parameters after max attempts,
-    # return the last generated set
     return params
 
 @app.route('/generate', methods=['POST'])
@@ -234,6 +215,15 @@ def generate_art():
             'hueAdjust': float(request.form.get('hueAdjust', 0))
         }
         
+        # Get canvas data from the request
+        canvas_data = request.form.get('canvas_data')
+        if not canvas_data:
+            raise ValueError("No canvas data provided")
+            
+        # Convert base64 canvas data to image
+        image_data = base64.b64decode(canvas_data.split(',')[1])
+        base_img = Image.open(io.BytesIO(image_data))
+        
         generated_images = []
         generated_params = []
         
@@ -242,15 +232,18 @@ def generate_art():
             variation_params = randomize_parameters(base_params, generated_params)
             generated_params.append(variation_params)
             
-            # Create a new Image with PIL for each variation
-            img = Image.new('RGBA', (1200, 1200), (255, 255, 255, 0))
+            # Create a variation using the base image
+            variation_img = base_img.copy()
             
             # Save the image with unique parameters
             filepath = f'static/generated/generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}_{random.randint(1000, 9999)}.png'
             os.makedirs('static/generated', exist_ok=True)
             
-            # Save image and create database entry
-            img.save(filepath, 'PNG', optimize=True)
+            # Apply any parameter-based transformations here
+            # For now, we'll just save the variation
+            variation_img.save(filepath, 'PNG', optimize=True)
+            
+            # Create database entry
             artwork = models.ArtworkGeneration(
                 image_path=filepath,
                 style_params=variation_params

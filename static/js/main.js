@@ -245,6 +245,10 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('colorIntensity', colorIntensitySlider.value);
         formData.append('hueAdjust', hueAdjustSlider.value);
         
+        // Add canvas data to formData
+        const previewCanvas = document.getElementById('previewCanvas');
+        formData.append('canvas_data', previewCanvas.toDataURL('image/png'));
+        
         try {
             const response = await fetch('/generate', {
                 method: 'POST',
