@@ -10,7 +10,7 @@
             <stop offset="100%" style="stop-color:#00ffff"/>
         </linearGradient>
     </defs>
-    <path d="M50,100 C100,50 150,150 200,50 C250,0 300,100 350,50 C400,150 450,0 500,100 C550,50 600,150 650,50 C700,150 750,50 800,100" 
+    <path d="M50,100 C150,50 250,150 350,50 C450,0 550,150 650,100 C750,50 800,100 750,100" 
           stroke="url(#rainbow)" 
           stroke-width="30" 
           fill="none" 
