@@ -9,7 +9,6 @@ class ArtCanvas {
         this.pradifyReady = false;
         this.rainbowSquiggleReady = false;
         this.juddifyReady = false;
-        this.mcdonaldObservatoryReady = false;
         
         // Initialize Prada image
         this.pradaImage = new Image();
@@ -45,18 +44,6 @@ class ArtCanvas {
         this.juddImage.onerror = () => {
             console.error('Failed to load Judd image');
             this.juddifyReady = false;
-        };
-
-        // Initialize McDonald Observatory image
-        this.mcdonaldObservatoryImage = new Image();
-        this.mcdonaldObservatoryImage.src = '/static/images/MCDONALDOBSERVATORY.svg';
-        this.mcdonaldObservatoryImage.onload = () => {
-            console.log('McDonald Observatory image loaded successfully');
-            this.mcdonaldObservatoryReady = true;
-        };
-        this.mcdonaldObservatoryImage.onerror = () => {
-            console.error('Failed to load McDonald Observatory image');
-            this.mcdonaldObservatoryReady = false;
         };
         
         // Start initialization
@@ -149,13 +136,13 @@ class ArtCanvas {
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
-                pradify = false, rainbowSquiggle = false, juddify = false, mcdonaldObservatory = false } = params;
+                pradify = false, rainbowSquiggle = false, juddify = false } = params;
         
         try {
-            // Clear canvas first
+            // Clear canvas
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-            // Base colors setup
+            
+            // Enhanced color palettes with new cloud colors
             const colors = {
                 desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
                 sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
@@ -163,79 +150,39 @@ class ArtCanvas {
                 morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
                 storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
             };
-
-            // If McDonald Observatory mode is active, apply dark mode and stars first
-            if (mcdonaldObservatory) {
-                // Create dark overlay
-                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-                
-                // Add stars effect
-                this.addStarsEffect();
-            }
-
-            // Continue with normal desert landscape drawing
+            
             const selectedColors = colors[colorTone] || colors.desert;
+            
+            // Adjust color intensity and hue
             const adjustedColors = selectedColors.map(color => 
                 this.adjustColorHue(
                     this.adjustColorIntensity(color, colorIntensity),
                     hueAdjust
                 )
             );
-
-            // Draw the desert landscape
+            
+            // Create abstract desert landscape with all parameters
             this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
                 parseFloat(lineThickness), parseFloat(vegetationDensity),
                 parseInt(mountainComplexity), parseFloat(textureGrain));
 
-            // Add overlays in correct order
+            // Add Rainbow Squiggle if enabled (before other overlays)
             if (rainbowSquiggle) {
                 this.addRainbowSquiggle();
             }
 
+            // Add JUDD overlay if enabled
             if (juddify) {
                 this.addJuddOverlay();
             }
 
-            if (mcdonaldObservatory) {
-                this.addMcDonaldObservatoryOverlay();
-            }
-
+            // Add PRADA overlay if enabled (last to ensure it's on top)
             if (pradify) {
                 this.addPradaOverlay();
             }
         } catch (error) {
             console.error('Error updating preview:', error);
         }
-    }
-
-    addStarsEffect() {
-        const numberOfStars = 400; // Increased number of stars
-        for (let i = 0; i < numberOfStars; i++) {
-            const x = Math.random() * this.canvas.width;
-            const y = Math.random() * this.canvas.height;
-            const radius = Math.random() * 2 + 0.5; // Larger stars
-            const opacity = Math.random() * 0.7 + 0.3; // More visible stars
-
-            this.ctx.beginPath();
-            this.ctx.arc(x, y, radius, 0, Math.PI * 2);
-            this.ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
-            this.ctx.fill();
-        }
-    }
-
-    addMcDonaldObservatoryOverlay() {
-        if (!this.mcdonaldObservatoryReady) {
-            console.log('McDonald Observatory image not yet loaded');
-            return;
-        }
-        
-        const overlayWidth = this.canvas.width * 0.7;  // 70% of canvas width
-        const overlayHeight = overlayWidth * 0.5;  // Maintain aspect ratio
-        const x = (this.canvas.width - overlayWidth) / 2;
-        const y = this.canvas.height - overlayHeight - 10;  // 10px padding from bottom
-
-        this.ctx.drawImage(this.mcdonaldObservatoryImage, x, y, overlayWidth, overlayHeight);
     }
 
     addRainbowSquiggle() {
