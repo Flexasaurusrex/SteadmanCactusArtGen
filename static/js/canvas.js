@@ -154,7 +154,7 @@ class ArtCanvas {
             console.log('Prada image not yet loaded');
             return;
         }
-        const overlayWidth = this.canvas.width * 0.4;  // 40% of canvas width
+        const overlayWidth = this.canvas.width * 0.6;  // 60% of canvas width
         const overlayHeight = overlayWidth * (this.pradaImage.height / this.pradaImage.width);
         const x = (this.canvas.width - overlayWidth) / 2;
         const y = this.canvas.height - overlayHeight - 10;  // 10px padding from bottom
