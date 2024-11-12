@@ -157,12 +157,15 @@ class ArtCanvas {
 
             // If McDonald Observatory mode is active, apply dark mode effect
             if (mcdonaldObservatory) {
-                // Create dark overlay
-                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                // Create dark overlay with reduced opacity
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
                 this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                 
-                // Add stars effect
+                // Add stars effect across entire canvas
                 this.addStarsEffect();
+                
+                // Add observatory image at bottom
+                this.addMcDonaldObservatoryOverlay();
             }
             
             // Enhanced color palettes with new cloud colors
@@ -194,11 +197,6 @@ class ArtCanvas {
                 this.addRainbowSquiggle();
             }
 
-            // Add McDonald Observatory if enabled
-            if (mcdonaldObservatory) {
-                this.addMcDonaldObservatoryOverlay();
-            }
-
             // Add JUDD overlay if enabled
             if (juddify) {
                 this.addJuddOverlay();
@@ -214,13 +212,13 @@ class ArtCanvas {
     }
 
     addStarsEffect() {
-        // Add twinkling stars effect
-        const numberOfStars = 100;
+        // Add more stars with varying sizes
+        const numberOfStars = 300; // Increased from 100
         for (let i = 0; i < numberOfStars; i++) {
             const x = Math.random() * this.canvas.width;
-            const y = Math.random() * (this.canvas.height * 0.7); // Only in top 70% of canvas
-            const radius = Math.random() * 2;
-            const opacity = Math.random() * 0.8 + 0.2;
+            const y = Math.random() * this.canvas.height; // Cover entire canvas
+            const radius = Math.random() * 1.5 + 0.5; // Varying sizes 0.5 to 2
+            const opacity = Math.random() * 0.5 + 0.5; // Brighter stars (0.5 to 1.0)
 
             this.ctx.beginPath();
             this.ctx.arc(x, y, radius, 0, Math.PI * 2);
