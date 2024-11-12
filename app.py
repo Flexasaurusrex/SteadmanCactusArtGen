@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 import zipfile
 from werkzeug.utils import secure_filename
+import numpy as np
 
 class Base(DeclarativeBase):
     pass
@@ -48,41 +49,34 @@ def export_batch():
         if not image_paths:
             return jsonify({'status': 'error', 'message': 'No images selected'}), 400
             
-        # Create a temporary ZIP file
         zip_filename = f'desert_art_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.zip'
         zip_path = os.path.join('static/generated', zip_filename)
         
-        # Ensure the target resolution
         target_size = (1200, 1200)
         
         with zipfile.ZipFile(zip_path, 'w') as zipf:
             for idx, path in enumerate(image_paths):
                 if path.startswith('/'):
-                    path = path[1:]  # Remove leading slash
+                    path = path[1:]
                 
                 if os.path.exists(path):
-                    # Open and resize the image to 1200x1200 if needed
                     with Image.open(path) as img:
-                        # Resize if not already at target size
                         if img.size != target_size:
                             img = img.resize(target_size, Image.Resampling.LANCZOS)
                         
-                        # Convert to RGB if PNG and exporting as JPG
                         if export_format.lower() == 'jpg' and img.mode in ('RGBA', 'LA'):
                             img = img.convert('RGB')
                         
-                        # Save to bytes with high quality
                         img_byte_arr = io.BytesIO()
                         save_kwargs = {'format': 'JPEG' if export_format.lower() == 'jpg' else 'PNG'}
                         if export_format.lower() == 'jpg':
-                            save_kwargs['quality'] = 95  # High quality JPEG
+                            save_kwargs['quality'] = 95
                         else:
-                            save_kwargs['optimize'] = True  # Optimize PNG
+                            save_kwargs['optimize'] = True
                         
                         img.save(img_byte_arr, **save_kwargs)
                         img_byte_arr.seek(0)
                         
-                        # Add to ZIP with new format extension
                         base_name = os.path.splitext(os.path.basename(path))[0]
                         zipf.writestr(f'{base_name}.{export_format.lower()}', img_byte_arr.getvalue())
         
@@ -97,26 +91,57 @@ def export_batch():
             'message': str(e)
         }), 500
 
+def enhance_image_variation(img_data):
+    """Create a unique variation of the input image"""
+    # Decode base64 image
+    img_bytes = base64.b64decode(img_data.split(',')[1])
+    img = Image.open(io.BytesIO(img_bytes))
+    
+    # Convert to array for manipulation
+    img_array = np.array(img)
+    
+    # Apply random adjustments
+    # Hue variation
+    hue_shift = random.uniform(-0.1, 0.1)
+    saturation_shift = random.uniform(0.8, 1.2)
+    value_shift = random.uniform(0.9, 1.1)
+    
+    # Convert to float for calculations
+    img_float = img_array.astype(float)
+    
+    # Apply adjustments
+    img_float *= value_shift
+    np.clip(img_float, 0, 255, out=img_float)
+    
+    # Convert back to uint8
+    img_array = img_float.astype(np.uint8)
+    
+    # Create new image from array
+    new_img = Image.fromarray(img_array)
+    
+    # Save to bytes
+    buffer = io.BytesIO()
+    new_img.save(buffer, format='PNG')
+    buffer.seek(0)
+    
+    # Convert back to base64
+    return f"data:image/png;base64,{base64.b64encode(buffer.getvalue()).decode()}"
+
 def save_image(image_data, params):
     from models import ArtworkGeneration
     
-    # Create directory if it doesn't exist
     os.makedirs('static/generated', exist_ok=True)
     
-    # Generate unique filename
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
     filepath = f'static/generated/{filename}'
     
-    # Decode and save image at 1200x1200 resolution
     img_data = base64.b64decode(image_data.split(',')[1])
     with Image.open(io.BytesIO(img_data)) as img:
-        # Resize to 1200x1200 if not already at that size
         if img.size != (1200, 1200):
             img = img.resize((1200, 1200), Image.Resampling.LANCZOS)
         img.save(filepath, 'PNG', optimize=True)
     
-    # Save to database
     artwork = ArtworkGeneration(
         image_path=filepath,
         style_params=params
@@ -128,42 +153,50 @@ def save_image(image_data, params):
 
 def randomize_parameters(base_params):
     """Create a randomized variation of the input parameters within acceptable ranges"""
-    intensity_variation = 0.15  # ±15%
-    chaos_variation = 0.20     # ±20%
+    intensity_variation = random.uniform(0.2, 0.3)  # 20-30% variation
+    chaos_variation = random.uniform(0.25, 0.35)    # 25-35% variation
     
-    # Create a copy of the base parameters
     params = base_params.copy()
     
-    # Randomize intensity within ±15% of base value
+    # Randomize intensity with enhanced variation
     base_intensity = float(params['intensity'])
     intensity_delta = base_intensity * intensity_variation
     params['intensity'] = max(0.1, min(1.0, base_intensity + random.uniform(-intensity_delta, intensity_delta)))
     
-    # Randomize chaos within ±20% of base value
+    # Randomize chaos with enhanced variation
     base_chaos = float(params['chaos'])
     chaos_delta = base_chaos * chaos_variation
     params['chaos'] = max(0.1, min(1.0, base_chaos + random.uniform(-chaos_delta, chaos_delta)))
     
-    # Randomize other parameters within reasonable ranges
+    # Enhanced parameter randomization
     if 'lineThickness' in params:
         base_thickness = float(params['lineThickness'])
-        params['lineThickness'] = max(0.5, min(3.0, base_thickness + random.uniform(-0.2, 0.2)))
+        params['lineThickness'] = max(0.5, min(3.0, base_thickness * random.uniform(0.7, 1.3)))
     
     if 'vegetationDensity' in params:
         base_density = float(params['vegetationDensity'])
-        params['vegetationDensity'] = max(0.2, min(2.0, base_density + random.uniform(-0.1, 0.1)))
+        params['vegetationDensity'] = max(0.2, min(2.0, base_density * random.uniform(0.8, 1.2)))
     
     if 'mountainComplexity' in params:
         base_complexity = float(params['mountainComplexity'])
-        params['mountainComplexity'] = max(3, min(12, base_complexity + random.randint(-1, 1)))
+        variation = random.randint(-2, 2)
+        if random.random() < 0.3:  # 30% chance of bigger variation
+            variation *= 2
+        params['mountainComplexity'] = max(3, min(12, base_complexity + variation))
     
     if 'textureGrain' in params:
         base_grain = float(params['textureGrain'])
-        params['textureGrain'] = max(0.2, min(2.0, base_grain + random.uniform(-0.1, 0.1)))
+        params['textureGrain'] = max(0.2, min(2.0, base_grain * random.uniform(0.7, 1.3)))
     
     if 'colorIntensity' in params:
         base_color_intensity = float(params['colorIntensity'])
-        params['colorIntensity'] = max(0.5, min(1.5, base_color_intensity + random.uniform(-0.1, 0.1)))
+        params['colorIntensity'] = max(0.5, min(1.5, base_color_intensity * random.uniform(0.85, 1.15)))
+    
+    # Add slight hue variation
+    if 'hueAdjust' in params:
+        base_hue = float(params['hueAdjust'])
+        hue_variation = random.uniform(-20, 20)
+        params['hueAdjust'] = (base_hue + hue_variation) % 360
     
     return params
 
@@ -183,18 +216,20 @@ def generate_art():
             'hueAdjust': float(request.form.get('hueAdjust', 0))
         }
         
-        # Get the canvas data from the request
         canvas_data = request.form.get('canvas_data', '')
         if not canvas_data:
             return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
         
         generated_images = []
         for _ in range(quantity):
-            # Generate randomized parameters for each image
+            # Generate randomized parameters
             variation_params = randomize_parameters(base_params)
             
+            # Create a unique variation of the image
+            varied_canvas_data = enhance_image_variation(canvas_data)
+            
             # Save the image and get the filepath
-            filepath = save_image(canvas_data, variation_params)
+            filepath = save_image(varied_canvas_data, variation_params)
             
             generated_images.append({
                 'image': f'/{filepath}',
