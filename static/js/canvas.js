@@ -6,8 +6,19 @@ class ArtCanvas {
         this.initialized = false;
         this.initializationAttempts = 0;
         this.maxAttempts = 3;
+        this.pradifyReady = false;
+        
+        // Initialize Prada image
         this.pradaImage = new Image();
-        this.pradaImage.src = '/static/images/PRADIFY.png';
+        this.pradaImage.src = '/static/images/PRADIFY.svg';
+        this.pradaImage.onload = () => {
+            console.log('Prada image loaded successfully');
+            this.pradifyReady = true;
+        };
+        this.pradaImage.onerror = () => {
+            console.error('Failed to load Prada image');
+            this.pradifyReady = false;
+        };
         
         // Start initialization
         this.initialize();
@@ -139,6 +150,10 @@ class ArtCanvas {
     }
 
     addPradaOverlay() {
+        if (!this.pradifyReady) {
+            console.log('Prada image not yet loaded');
+            return;
+        }
         const overlayWidth = this.canvas.width * 0.4;  // 40% of canvas width
         const overlayHeight = overlayWidth * (this.pradaImage.height / this.pradaImage.width);
         const x = (this.canvas.width - overlayWidth) / 2;
