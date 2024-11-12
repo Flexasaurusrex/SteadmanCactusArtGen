@@ -128,42 +128,74 @@ def save_image(image_data, params):
 
 def randomize_parameters(base_params):
     """Create a randomized variation of the input parameters within acceptable ranges"""
-    intensity_variation = 0.15  # ±15%
-    chaos_variation = 0.20     # ±20%
-    
     # Create a copy of the base parameters
     params = base_params.copy()
     
-    # Randomize intensity within ±15% of base value
-    base_intensity = float(params['intensity'])
-    intensity_delta = base_intensity * intensity_variation
-    params['intensity'] = max(0.1, min(1.0, base_intensity + random.uniform(-intensity_delta, intensity_delta)))
+    # Define variation ranges for each parameter type
+    variations = {
+        'intensity': {'range': 0.15, 'min': 0.1, 'max': 1.0, 'weight': 1.0},
+        'chaos': {'range': 0.20, 'min': 0.1, 'max': 1.0, 'weight': 1.2},
+        'lineThickness': {'range': 0.2, 'min': 0.5, 'max': 3.0, 'weight': 0.8},
+        'vegetationDensity': {'range': 0.15, 'min': 0.2, 'max': 2.0, 'weight': 0.9},
+        'mountainComplexity': {'range': 2, 'min': 3, 'max': 12, 'weight': 1.0},
+        'textureGrain': {'range': 0.15, 'min': 0.2, 'max': 2.0, 'weight': 0.7},
+        'colorIntensity': {'range': 0.15, 'min': 0.5, 'max': 1.5, 'weight': 1.1},
+        'hueAdjust': {'range': 15, 'min': -180, 'max': 180, 'weight': 0.5}
+    }
     
-    # Randomize chaos within ±20% of base value
-    base_chaos = float(params['chaos'])
-    chaos_delta = base_chaos * chaos_variation
-    params['chaos'] = max(0.1, min(1.0, base_chaos + random.uniform(-chaos_delta, chaos_delta)))
+    # Color tone variations with weighted probabilities
+    color_tones = {
+        'desert': 0.3,
+        'sunset': 0.25,
+        'night': 0.15,
+        'morning': 0.2,
+        'storm': 0.1
+    }
     
-    # Randomize other parameters within reasonable ranges
-    if 'lineThickness' in params:
-        base_thickness = float(params['lineThickness'])
-        params['lineThickness'] = max(0.5, min(3.0, base_thickness + random.uniform(-0.2, 0.2)))
+    # Randomize numeric parameters
+    for param_name, variation in variations.items():
+        if param_name in params:
+            base_value = float(params[param_name])
+            variation_amount = variation['range'] * variation['weight']
+            
+            if param_name == 'mountainComplexity':
+                # Integer parameter
+                delta = random.randint(-int(variation_amount), int(variation_amount))
+                new_value = base_value + delta
+            elif param_name == 'hueAdjust':
+                # Special case for hue adjustment
+                delta = random.uniform(-variation_amount, variation_amount) * 15
+                new_value = base_value + delta
+            else:
+                # Float parameters with weighted randomization
+                delta = random.uniform(-variation_amount, variation_amount) * base_value
+                new_value = base_value + delta
+            
+            # Ensure values stay within bounds
+            params[param_name] = max(variation['min'], min(variation['max'], new_value))
     
-    if 'vegetationDensity' in params:
-        base_density = float(params['vegetationDensity'])
-        params['vegetationDensity'] = max(0.2, min(2.0, base_density + random.uniform(-0.1, 0.1)))
+    # Randomly change color tone based on weighted probabilities
+    if 'color_tone' in params:
+        if random.random() < 0.3:  # 30% chance to change color tone
+            params['color_tone'] = random.choices(
+                list(color_tones.keys()),
+                weights=list(color_tones.values())
+            )[0]
     
-    if 'mountainComplexity' in params:
-        base_complexity = float(params['mountainComplexity'])
-        params['mountainComplexity'] = max(3, min(12, base_complexity + random.randint(-1, 1)))
+    # Ensure aesthetic coherence with conditional adjustments
+    if params.get('chaos', 0) > 0.8:
+        # Increase line thickness for high chaos
+        params['lineThickness'] = min(3.0, params.get('lineThickness', 1) * 1.2)
+        
+    if params.get('intensity', 0) < 0.3:
+        # Reduce vegetation density for low intensity
+        params['vegetationDensity'] = max(0.2, params.get('vegetationDensity', 1) * 0.8)
     
-    if 'textureGrain' in params:
-        base_grain = float(params['textureGrain'])
-        params['textureGrain'] = max(0.2, min(2.0, base_grain + random.uniform(-0.1, 0.1)))
-    
-    if 'colorIntensity' in params:
-        base_color_intensity = float(params['colorIntensity'])
-        params['colorIntensity'] = max(0.5, min(1.5, base_color_intensity + random.uniform(-0.1, 0.1)))
+    # Adjust color intensity based on time of day themes
+    if params.get('color_tone') == 'night':
+        params['colorIntensity'] = max(0.5, min(1.2, params.get('colorIntensity', 1) * 0.85))
+    elif params.get('color_tone') == 'sunset':
+        params['colorIntensity'] = max(0.5, min(1.5, params.get('colorIntensity', 1) * 1.15))
     
     return params
 

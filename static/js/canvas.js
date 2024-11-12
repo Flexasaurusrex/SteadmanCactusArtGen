@@ -2,13 +2,15 @@ class ArtCanvas {
     constructor(canvasId) {
         this.canvas = document.getElementById(canvasId);
         if (!this.canvas) {
-            throw new Error(`Canvas element with id ${canvasId} not found`);
+            console.error(`Canvas element with id ${canvasId} not found`);
+            return;
         }
-        const context = this.canvas.getContext('2d');
-        if (!context) {
-            throw new Error('Failed to get canvas context');
+        this.ctx = this.canvas.getContext('2d');
+        if (!this.ctx) {
+            console.error('Failed to get canvas context');
+            return;
         }
-        this.ctx = context;
+        this.initialized = true;
         this.setupCanvas();
     }
     
@@ -30,6 +32,11 @@ class ArtCanvas {
     }
     
     updatePreview(params) {
+        if (!this.initialized || !this.ctx) {
+            console.error('Canvas not properly initialized');
+            return;
+        }
+
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0 } = params;
         
