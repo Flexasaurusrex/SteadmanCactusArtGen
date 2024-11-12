@@ -223,10 +223,10 @@ class ArtCanvas {
         }
         
         // Adjust size to maintain proper proportions for dome image
-        const overlayWidth = this.canvas.width * 0.6;  // Increased to 60% for better visibility
-        const overlayHeight = overlayWidth * 0.5;  // Adjusted for dome aspect ratio
+        const overlayWidth = this.canvas.width * 0.7;  // Increased to 70% for better dome visibility
+        const overlayHeight = overlayWidth * 0.6;  // Adjusted for proper dome arch aspect ratio
         const x = (this.canvas.width - overlayWidth) / 2;  // Center horizontally
-        const y = this.canvas.height - overlayHeight;  // Position at bottom
+        const y = this.canvas.height - overlayHeight - 10;  // Position slightly above bottom with padding
         
         this.ctx.drawImage(this.juddImage, x, y, overlayWidth, overlayHeight);
     }

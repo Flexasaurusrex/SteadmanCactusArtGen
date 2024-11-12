@@ -1,6 +1,6 @@
 <svg width="800" height="400" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
-    <!-- Dome -->
-    <path d="M100,200 A300,300 0 0,1 700,200" fill="#D3D3D3" stroke="#000000" stroke-width="2"/>
+    <!-- Full dome arch -->
+    <path d="M100,200 A300,150 0 0,1 700,200" fill="#D3D3D3" stroke="#000000" stroke-width="2"/>
     
     <!-- Building base -->
     <rect x="100" y="200" width="600" height="150" fill="#A9A9A9" stroke="#000000" stroke-width="2"/>
