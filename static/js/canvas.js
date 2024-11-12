@@ -9,6 +9,7 @@ class ArtCanvas {
         this.pradifyReady = false;
         this.rainbowSquiggleReady = false;
         this.juddifyReady = false;
+        this.mcdonaldObservatoryReady = false;
         
         // Initialize Prada image
         this.pradaImage = new Image();
@@ -44,6 +45,18 @@ class ArtCanvas {
         this.juddImage.onerror = () => {
             console.error('Failed to load Judd image');
             this.juddifyReady = false;
+        };
+
+        // Initialize McDonald Observatory image
+        this.mcdonaldObservatoryImage = new Image();
+        this.mcdonaldObservatoryImage.src = '/static/images/MCDONALDOBSERVATORY.svg';
+        this.mcdonaldObservatoryImage.onload = () => {
+            console.log('McDonald Observatory image loaded successfully');
+            this.mcdonaldObservatoryReady = true;
+        };
+        this.mcdonaldObservatoryImage.onerror = () => {
+            console.error('Failed to load McDonald Observatory image');
+            this.mcdonaldObservatoryReady = false;
         };
         
         // Start initialization
@@ -136,11 +149,21 @@ class ArtCanvas {
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0,
-                pradify = false, rainbowSquiggle = false, juddify = false } = params;
+                pradify = false, rainbowSquiggle = false, juddify = false, mcdonaldObservatory = false } = params;
         
         try {
             // Clear canvas
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+            // If McDonald Observatory mode is active, apply dark mode effect
+            if (mcdonaldObservatory) {
+                // Create dark overlay
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Add stars effect
+                this.addStarsEffect();
+            }
             
             // Enhanced color palettes with new cloud colors
             const colors = {
@@ -171,6 +194,11 @@ class ArtCanvas {
                 this.addRainbowSquiggle();
             }
 
+            // Add McDonald Observatory if enabled
+            if (mcdonaldObservatory) {
+                this.addMcDonaldObservatoryOverlay();
+            }
+
             // Add JUDD overlay if enabled
             if (juddify) {
                 this.addJuddOverlay();
@@ -183,6 +211,36 @@ class ArtCanvas {
         } catch (error) {
             console.error('Error updating preview:', error);
         }
+    }
+
+    addStarsEffect() {
+        // Add twinkling stars effect
+        const numberOfStars = 100;
+        for (let i = 0; i < numberOfStars; i++) {
+            const x = Math.random() * this.canvas.width;
+            const y = Math.random() * (this.canvas.height * 0.7); // Only in top 70% of canvas
+            const radius = Math.random() * 2;
+            const opacity = Math.random() * 0.8 + 0.2;
+
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, radius, 0, Math.PI * 2);
+            this.ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+            this.ctx.fill();
+        }
+    }
+
+    addMcDonaldObservatoryOverlay() {
+        if (!this.mcdonaldObservatoryReady) {
+            console.log('McDonald Observatory image not yet loaded');
+            return;
+        }
+        
+        const overlayWidth = this.canvas.width * 0.7;  // 70% of canvas width
+        const overlayHeight = overlayWidth * 0.5;  // Maintain aspect ratio
+        const x = (this.canvas.width - overlayWidth) / 2;
+        const y = this.canvas.height - overlayHeight - 10;  // 10px padding from bottom
+
+        this.ctx.drawImage(this.mcdonaldObservatoryImage, x, y, overlayWidth, overlayHeight);
     }
 
     addRainbowSquiggle() {
