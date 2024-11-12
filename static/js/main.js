@@ -25,14 +25,18 @@ document.addEventListener('DOMContentLoaded', function() {
             const response = await fetch('/history');
             const artworks = await response.json();
             
+            // Remove existing toggle button and history section
+            const existingToggle = document.getElementById('toggleHistory');
+            if (existingToggle) {
+                existingToggle.parentElement.remove();
+            }
+            const existingHistory = document.querySelector('.history-section');
+            if (existingHistory) {
+                existingHistory.remove();
+            }
+
             // Add history section if there are previous artworks
             if (artworks.length > 0) {
-                // Remove existing history section if present
-                const existingHistory = document.querySelector('.history-section');
-                if (existingHistory) {
-                    existingHistory.remove();
-                }
-
                 // Create history section
                 const historySection = document.createElement('div');
                 historySection.className = 'history-section mt-5';
@@ -269,46 +273,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     canvasWrapper.style.height = 'auto';
                     canvasWrapper.style.position = 'relative';
                     
-                    // Create and setup canvas
-                    const canvasId = `generated-canvas-${img.id}`;
-                    const generatedCanvas = document.createElement('canvas');
-                    generatedCanvas.id = canvasId;
-                    generatedCanvas.className = 'generated-canvas';
-                    generatedCanvas.width = 1200;
-                    generatedCanvas.height = 1200;
-                    
-                    // Add canvas to wrapper
-                    canvasWrapper.appendChild(generatedCanvas);
+                    // Replace canvas-based display with direct image rendering
+                    const imgElement = document.createElement('img');
+                    imgElement.src = img.image;
+                    imgElement.className = 'generated-canvas';
+                    imgElement.width = 1200;
+                    imgElement.height = 1200;
+                    canvasWrapper.appendChild(imgElement);
                     div.appendChild(canvasWrapper);
-                    
-                    // Now that canvas is in DOM, initialize ArtCanvas with error handling
-                    try {
-                        const artCanvas = new ArtCanvas(canvasId);
-                        artCanvas.setupCanvas({ width: 1200, height: 1200 });
-                        
-                        // Create a fresh set of randomized parameters for each image
-                        const params = {
-                            ...img.parameters,
-                            intensity: parseFloat(img.parameters.intensity),
-                            chaos: parseFloat(img.parameters.chaos),
-                            lineThickness: parseFloat(img.parameters.lineThickness),
-                            vegetationDensity: parseFloat(img.parameters.vegetationDensity),
-                            mountainComplexity: parseInt(img.parameters.mountainComplexity),
-                            textureGrain: parseFloat(img.parameters.textureGrain),
-                            colorIntensity: parseFloat(img.parameters.colorIntensity),
-                            hueAdjust: parseFloat(img.parameters.hueAdjust)
-                        };
-                        
-                        artCanvas.updatePreview(params);
-                    } catch (error) {
-                        console.error('Error initializing canvas:', error);
-                        // Fallback to image display if canvas fails
-                        const imgElement = document.createElement('img');
-                        imgElement.src = img.image;
-                        imgElement.className = 'generated-canvas';
-                        canvasWrapper.innerHTML = '';
-                        canvasWrapper.appendChild(imgElement);
-                    }
                     
                     // Add controls (checkbox and download button)
                     const checkbox = document.createElement('input');
