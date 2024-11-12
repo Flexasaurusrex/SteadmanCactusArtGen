@@ -1,79 +1,133 @@
 class ArtCanvas {
     constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
+        this.canvasId = canvasId;
+        this.canvas = null;
+        this.ctx = null;
         this.initialized = false;
+        this.initializationAttempts = 0;
+        this.maxAttempts = 3;
         
-        if (!this.canvas) {
-            console.error(`Canvas element with id ${canvasId} not found`);
+        // Start initialization
+        this.initialize();
+    }
+    
+    initialize() {
+        if (this.initializationAttempts >= this.maxAttempts) {
+            console.error(`Failed to initialize canvas after ${this.maxAttempts} attempts`);
             return;
         }
         
-        // Wait for next frame to ensure canvas is ready
-        requestAnimationFrame(() => {
+        this.canvas = document.getElementById(this.canvasId);
+        if (!this.canvas) {
+            console.error(`Canvas element with id ${this.canvasId} not found`);
+            // Retry after a short delay
+            setTimeout(() => {
+                this.initializationAttempts++;
+                this.initialize();
+            }, 100);
+            return;
+        }
+        
+        try {
             this.ctx = this.canvas.getContext('2d');
             if (!this.ctx) {
-                console.error('Failed to get canvas context');
-                return;
+                throw new Error('Failed to get canvas context');
             }
-            this.initialized = true;
+            
+            // Initialize canvas only when both canvas and context are available
             this.setupCanvas();
-            // Initial clear
+            this.initialized = true;
+            
+            // Clear canvas initially
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        });
+            
+            console.log('Canvas initialized successfully');
+        } catch (error) {
+            console.error('Canvas initialization error:', error);
+            // Retry initialization
+            setTimeout(() => {
+                this.initializationAttempts++;
+                this.initialize();
+            }, 100);
+        }
     }
     
     setupCanvas(forceSize = null) {
+        if (!this.canvas || !this.ctx) {
+            console.error('Cannot setup canvas: canvas or context not available');
+            return;
+        }
+        
         // Make canvas responsive or use forced size for exports
         const resize = () => {
+            if (!this.canvas) return;
+            
             if (forceSize) {
                 this.canvas.width = forceSize.width;
                 this.canvas.height = forceSize.height;
             } else {
                 const parent = this.canvas.parentElement;
-                this.canvas.width = parent.clientWidth;
-                this.canvas.height = 400;
+                if (parent) {
+                    this.canvas.width = parent.clientWidth;
+                    this.canvas.height = 400;
+                }
             }
         };
         
-        window.addEventListener('resize', resize);
+        // Initial resize
         resize();
+        
+        // Add resize listener
+        window.removeEventListener('resize', resize); // Remove any existing listener
+        window.addEventListener('resize', resize);
     }
     
     updatePreview(params) {
-        if (!this.initialized || !this.ctx) {
+        // Ensure canvas is initialized
+        if (!this.initialized || !this.ctx || !this.canvas) {
             console.error('Canvas not properly initialized');
+            // Try to reinitialize
+            if (this.initializationAttempts < this.maxAttempts) {
+                this.initialize();
+                // Return early, will retry on next update
+                return;
+            }
             return;
         }
 
         const { intensity, chaos, colorTone, lineThickness = 1, vegetationDensity = 1, 
                 mountainComplexity = 5, textureGrain = 1, colorIntensity = 1, hueAdjust = 0 } = params;
         
-        // Clear canvas
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // Enhanced color palettes with new cloud colors
-        const colors = {
-            desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
-            sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
-            night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225', '#B0C4DE'],
-            morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
-            storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
-        };
-        
-        const selectedColors = colors[colorTone] || colors.desert;
-        
-        // Adjust color intensity and hue
-        const adjustedColors = selectedColors.map(color => 
-            this.adjustColorHue(
-                this.adjustColorIntensity(color, colorIntensity),
-                hueAdjust
-            )
-        );
-        
-        // Create abstract desert landscape with all parameters
-        this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
-            parseFloat(lineThickness), parseFloat(vegetationDensity),
-            parseInt(mountainComplexity), parseFloat(textureGrain));
+        try {
+            // Clear canvas
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            
+            // Enhanced color palettes with new cloud colors
+            const colors = {
+                desert: ['#DEB887', '#CD5C5C', '#F5DEB3', '#2F4F4F', '#228B22'],
+                sunset: ['#FF7F50', '#FF6347', '#FFE4B5', '#355E3B', '#FFB6C1', '#87CEEB'],
+                night: ['#4A4A4A', '#696969', '#A9A9A9', '#004225', '#B0C4DE'],
+                morning: ['#FFB6C1', '#FFA07A', '#FFF0F5', '#228B22', '#87CEEB'],
+                storm: ['#4A4A4A', '#708090', '#D3D3D3', '#2F4F4F', '#B0C4DE']
+            };
+            
+            const selectedColors = colors[colorTone] || colors.desert;
+            
+            // Adjust color intensity and hue
+            const adjustedColors = selectedColors.map(color => 
+                this.adjustColorHue(
+                    this.adjustColorIntensity(color, colorIntensity),
+                    hueAdjust
+                )
+            );
+            
+            // Create abstract desert landscape with all parameters
+            this.drawDesertLandscape(adjustedColors, parseFloat(intensity), parseFloat(chaos),
+                parseFloat(lineThickness), parseFloat(vegetationDensity),
+                parseInt(mountainComplexity), parseFloat(textureGrain));
+        } catch (error) {
+            console.error('Error updating preview:', error);
+        }
     }
 
     adjustColorHue(color, hueAdjust) {
