@@ -12,7 +12,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const pradifyToggle = document.getElementById('pradifyToggle');
     const rainbowSquiggleToggle = document.getElementById('rainbowSquiggleToggle');
     const juddifyToggle = document.getElementById('juddifyToggle');
-    const glitchEffectBtn = document.getElementById('glitchEffectBtn');
     const gallery = document.getElementById('gallery');
     
     // Initialize canvas preview
@@ -230,19 +229,10 @@ document.addEventListener('DOMContentLoaded', function() {
         rainbowSquiggleToggle,
         juddifyToggle
     ].forEach(element => {
-        if (element) {
-            element.addEventListener('change', updatePreview);
-            element.addEventListener('input', updatePreview);
-        }
+        element.addEventListener('change', updatePreview);
+        element.addEventListener('input', updatePreview);
     });
     
-    // Add glitch effect button handler
-    if (glitchEffectBtn) {
-        glitchEffectBtn.addEventListener('click', () => {
-            canvas.applyGlitchEffect();
-        });
-    }
-
     generateBtn.addEventListener('click', async function() {
         generateBtn.disabled = true;
         generateBtn.textContent = 'Generating...';

@@ -47,6 +47,7 @@ def run_periodic_cleanup():
         # Run every 6 hours
         time.sleep(6 * 60 * 60)
 
+@app.before_request
 def start_cleanup_thread():
     global cleanup_thread_started
     if not cleanup_thread_started:
@@ -165,6 +166,79 @@ def save_image(image_data, params):
     
     return filepath
 
+def randomize_parameters(base_params):
+    """Create a randomized variation of the input parameters within acceptable ranges"""
+    # Create a copy of the base parameters
+    params = base_params.copy()
+    
+    # Define variation ranges for each parameter type with increased ranges and adjusted weights
+    variations = {
+        'intensity': {'range': 0.3, 'min': 0.1, 'max': 1.0, 'weight': 1.2},
+        'chaos': {'range': 0.35, 'min': 0.1, 'max': 1.0, 'weight': 1.4},
+        'lineThickness': {'range': 0.4, 'min': 0.5, 'max': 3.0, 'weight': 1.0},
+        'vegetationDensity': {'range': 0.3, 'min': 0.2, 'max': 2.0, 'weight': 1.1},
+        'mountainComplexity': {'range': 3, 'min': 3, 'max': 12, 'weight': 1.2},
+        'textureGrain': {'range': 0.3, 'min': 0.2, 'max': 2.0, 'weight': 0.9},
+        'colorIntensity': {'range': 0.25, 'min': 0.5, 'max': 1.5, 'weight': 1.3},
+        'hueAdjust': {'range': 30, 'min': -180, 'max': 180, 'weight': 0.8}
+    }
+    
+    # Color tone variations with weighted probabilities
+    color_tones = {
+        'desert': 0.3,
+        'sunset': 0.25,
+        'night': 0.15,
+        'morning': 0.2,
+        'storm': 0.1
+    }
+    
+    # Randomize numeric parameters
+    for param_name, variation in variations.items():
+        if param_name in params:
+            base_value = float(params[param_name])
+            variation_amount = variation['range'] * variation['weight']
+            
+            if param_name == 'mountainComplexity':
+                # Integer parameter
+                delta = random.randint(-int(variation_amount), int(variation_amount))
+                new_value = base_value + delta
+            elif param_name == 'hueAdjust':
+                # Special case for hue adjustment
+                delta = random.uniform(-variation_amount, variation_amount) * 15
+                new_value = base_value + delta
+            else:
+                # Float parameters with weighted randomization
+                delta = random.uniform(-variation_amount, variation_amount) * base_value
+                new_value = base_value + delta
+            
+            # Ensure values stay within bounds
+            params[param_name] = max(variation['min'], min(variation['max'], new_value))
+    
+    # Randomly change color tone based on weighted probabilities with increased chance (50%)
+    if 'color_tone' in params:
+        if random.random() < 0.5:  # 50% chance to change color tone
+            params['color_tone'] = random.choices(
+                list(color_tones.keys()),
+                weights=list(color_tones.values())
+            )[0]
+    
+    # Ensure aesthetic coherence with conditional adjustments
+    if params.get('chaos', 0) > 0.8:
+        # Increase line thickness for high chaos
+        params['lineThickness'] = min(3.0, params.get('lineThickness', 1) * 1.2)
+        
+    if params.get('intensity', 0) < 0.3:
+        # Reduce vegetation density for low intensity
+        params['vegetationDensity'] = max(0.2, params.get('vegetationDensity', 1) * 0.8)
+    
+    # Adjust color intensity based on time of day themes
+    if params.get('color_tone') == 'night':
+        params['colorIntensity'] = max(0.5, min(1.2, params.get('colorIntensity', 1) * 0.85))
+    elif params.get('color_tone') == 'sunset':
+        params['colorIntensity'] = max(0.5, min(1.5, params.get('colorIntensity', 1) * 1.15))
+    
+    return params
+
 @app.route('/generate', methods=['POST'])
 def generate_art():
     try:
@@ -185,15 +259,18 @@ def generate_art():
         if not canvas_data:
             return jsonify({'status': 'error', 'message': 'No canvas data provided'}), 400
         
+        # Generate randomized parameters for the image
+        variation_params = randomize_parameters(base_params)
+        
         # Save the image and get the filepath
-        filepath = save_image(canvas_data, base_params)
+        filepath = save_image(canvas_data, variation_params)
         
         return jsonify({
             'status': 'success',
             'images': [{
                 'image': f'/{filepath}',
                 'id': random.randint(1000, 9999),
-                'parameters': base_params
+                'parameters': variation_params
             }]
         })
     except Exception as e:
@@ -202,9 +279,6 @@ def generate_art():
             'message': str(e)
         }), 500
 
-if __name__ == "__main__":
-    with app.app_context():
-        import models
-        db.create_all()
-        start_cleanup_thread()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+with app.app_context():
+    import models
+    db.create_all()
