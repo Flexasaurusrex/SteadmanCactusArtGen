@@ -185,6 +185,30 @@ body {
     text-decoration: none;
 }
 
+.btn-effect {
+    background-color: var(--desert-sand);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 0.5rem;
+    width: 100%;
+}
+
+.btn-effect:hover {
+    background-color: #CD853F;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.btn-effect:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
 .form-select {
     padding: 0.375rem 0.75rem;
     font-size: 0.875rem;
