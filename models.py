@@ -6,3 +6,6 @@ class ArtworkGeneration(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     image_path = db.Column(db.String(256))
     style_params = db.Column(db.JSON)
+
+    def __repr__(self):
+        return f'<ArtworkGeneration {self.id}>'

@@ -24,7 +24,26 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
 }
-db.init_app(app)
+
+# Global variables for fallback storage
+fallback_storage = []
+db_available = False
+
+def init_db():
+    global db_available
+    try:
+        db.init_app(app)
+        with app.app_context():
+            import models
+            db.create_all()
+        db_available = True
+        print("Database initialized successfully")
+    except Exception as e:
+        print(f"Database initialization failed: {str(e)}")
+        db_available = False
+
+# Try to initialize database
+init_db()
 
 # Global flag to track cleanup thread initialization
 cleanup_thread_started = False
@@ -33,15 +52,16 @@ def run_periodic_cleanup():
     """
     Run cleanup task periodically
     """
-    from models import ArtworkGeneration
-    from utils.cleanup import cleanup_artwork_files
-    
+    global db_available
     while True:
         try:
-            with app.app_context():
-                cleaned_files, cleaned_entries = cleanup_artwork_files(db, ArtworkGeneration)
-                if cleaned_files > 0 or cleaned_entries > 0:
-                    print(f"Cleanup completed: removed {cleaned_files} files and {cleaned_entries} database entries")
+            if db_available:
+                from models import ArtworkGeneration
+                from utils.cleanup import cleanup_artwork_files
+                with app.app_context():
+                    cleaned_files, cleaned_entries = cleanup_artwork_files(db, ArtworkGeneration)
+                    if cleaned_files > 0 or cleaned_entries > 0:
+                        print(f"Cleanup completed: removed {cleaned_files} files and {cleaned_entries} database entries")
         except Exception as e:
             print(f"Error in cleanup task: {str(e)}")
         # Run every 6 hours
@@ -50,7 +70,7 @@ def run_periodic_cleanup():
 @app.before_request
 def start_cleanup_thread():
     global cleanup_thread_started
-    if not cleanup_thread_started:
+    if not cleanup_thread_started and db_available:
         cleanup_thread = threading.Thread(target=run_periodic_cleanup, daemon=True)
         cleanup_thread.start()
         cleanup_thread_started = True
@@ -61,14 +81,23 @@ def index():
 
 @app.route('/history')
 def get_history():
-    from models import ArtworkGeneration
-    artworks = ArtworkGeneration.query.order_by(ArtworkGeneration.created_at.desc()).limit(10).all()
-    return jsonify([{
-        'id': artwork.id,
-        'created_at': artwork.created_at.isoformat(),
-        'image_path': artwork.image_path,
-        'style_params': artwork.style_params
-    } for artwork in artworks])
+    global db_available
+    try:
+        if db_available:
+            from models import ArtworkGeneration
+            artworks = ArtworkGeneration.query.order_by(ArtworkGeneration.created_at.desc()).limit(10).all()
+            return jsonify([{
+                'id': artwork.id,
+                'created_at': artwork.created_at.isoformat(),
+                'image_path': artwork.image_path,
+                'style_params': artwork.style_params
+            } for artwork in artworks])
+        else:
+            # Return from fallback storage
+            return jsonify(fallback_storage[-10:] if fallback_storage else [])
+    except Exception as e:
+        print(f"Error fetching history: {str(e)}")
+        return jsonify([])
 
 @app.route('/export-batch', methods=['POST'])
 def export_batch():
@@ -76,36 +105,36 @@ def export_batch():
         data = request.get_json()
         if not data:
             return jsonify({'status': 'error', 'message': 'No JSON data provided'}), 400
-            
+
         image_paths = data.get('image_paths', [])
         export_format = data.get('format', 'png')
-        
+
         if not image_paths:
             return jsonify({'status': 'error', 'message': 'No images selected'}), 400
-            
+
         # Create a temporary ZIP file
         zip_filename = f'desert_art_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.zip'
         zip_path = os.path.join('static/generated', zip_filename)
-        
+
         # Ensure the target resolution
         target_size = (1200, 1200)
-        
+
         with zipfile.ZipFile(zip_path, 'w') as zipf:
             for idx, path in enumerate(image_paths):
                 if path.startswith('/'):
                     path = path[1:]  # Remove leading slash
-                
+
                 if os.path.exists(path):
                     # Open and resize the image to 1200x1200 if needed
                     with Image.open(path) as img:
                         # Resize if not already at target size
                         if img.size != target_size:
                             img = img.resize(target_size, Image.Resampling.LANCZOS)
-                        
+
                         # Convert to RGB if PNG and exporting as JPG
                         if export_format.lower() == 'jpg' and img.mode in ('RGBA', 'LA'):
                             img = img.convert('RGB')
-                        
+
                         # Save to bytes with high quality
                         img_byte_arr = io.BytesIO()
                         save_kwargs = {}
@@ -115,19 +144,19 @@ def export_batch():
                         else:
                             save_kwargs['format'] = 'PNG'
                             save_kwargs['optimize'] = True  # Optimize PNG
-                        
+
                         img.save(img_byte_arr, **save_kwargs)
                         img_byte_arr.seek(0)
-                        
+
                         # Add to ZIP with new format extension
                         base_name = os.path.splitext(os.path.basename(path))[0]
                         zipf.writestr(f'{base_name}.{export_format.lower()}', img_byte_arr.getvalue())
-        
+
         return jsonify({
             'status': 'success',
             'download_url': f'/{zip_path}'
         })
-        
+
     except Exception as e:
         return jsonify({
             'status': 'error',
@@ -135,20 +164,22 @@ def export_batch():
         }), 500
 
 def save_image(image_data, params):
-    from models import ArtworkGeneration
-    
+    global db_available, fallback_storage
+
     # Create directory if it doesn't exist
     os.makedirs('static/generated', exist_ok=True)
-    
-    # Clean up old files before saving new ones
-    from utils.cleanup import cleanup_artwork_files
-    cleanup_artwork_files(db, ArtworkGeneration)
-    
+
+    # Clean up old files if database is available
+    if db_available:
+        from models import ArtworkGeneration
+        from utils.cleanup import cleanup_artwork_files
+        cleanup_artwork_files(db, ArtworkGeneration)
+
     # Generate unique filename
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     filename = f'generated_{timestamp}_{random.randint(1000, 9999)}.png'
     filepath = f'static/generated/{filename}'
-    
+
     # Decode and save image at 1200x1200 resolution
     img_data = base64.b64decode(image_data.split(',')[1])
     with Image.open(io.BytesIO(img_data)) as img:
@@ -156,14 +187,30 @@ def save_image(image_data, params):
         if img.size != (1200, 1200):
             img = img.resize((1200, 1200), Image.Resampling.LANCZOS)
         img.save(filepath, 'PNG', optimize=True)
-    
-    # Save to database
-    artwork = ArtworkGeneration()
-    artwork.image_path = filepath
-    artwork.style_params = params
-    db.session.add(artwork)
-    db.session.commit()
-    
+
+    # Save to database if available, otherwise use fallback storage
+    try:
+        if db_available:
+            from models import ArtworkGeneration
+            artwork = ArtworkGeneration()
+            artwork.image_path = filepath
+            artwork.style_params = params
+            db.session.add(artwork)
+            db.session.commit()
+        else:
+            # Add to fallback storage
+            fallback_storage.append({
+                'id': random.randint(1000, 9999),
+                'created_at': datetime.utcnow().isoformat(),
+                'image_path': filepath,
+                'style_params': params
+            })
+            # Keep only last 100 entries in fallback storage
+            if len(fallback_storage) > 100:
+                fallback_storage.pop(0)
+    except Exception as e:
+        print(f"Error saving artwork: {str(e)}")
+
     return filepath
 
 def randomize_parameters(base_params):
@@ -279,6 +326,7 @@ def generate_art():
             'message': str(e)
         }), 500
 
-with app.app_context():
-    import models
-    db.create_all()
+#The following line is moved to init_db() function.
+#with app.app_context():
+#    import models
+#    db.create_all()
